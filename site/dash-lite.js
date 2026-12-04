@@ -6,7 +6,7 @@
   'use strict';
   var FILES = {
     'static.json': ['stations', 'elements', 'geo', 'generators'],
-    'live.json': ['intervals', 'flows', 'binding', 'localprices', 'limits', 'meta'],
+    'live.json': ['intervals', 'flows', 'binding', 'localprices', 'near', 'limits', 'meta'],
   };
   var CHECK_EVERY_MS = 60 * 1000;
   var store = {};

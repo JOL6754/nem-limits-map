@@ -43,7 +43,7 @@ import generators_table  # noqa: E402
 import geo_table  # noqa: E402
 import tables  # noqa: E402
 
-SCHEMA = 2
+SCHEMA = 3
 NEMWEB = "https://nemweb.com.au"
 FOLDER = "/Reports/Current/DispatchIS_Reports/"
 NEM_TZ = dt.timezone(dt.timedelta(hours=10))  # NEM time is AEST all year
@@ -56,6 +56,19 @@ REGION_SHORT = {"NSW1": "NSW", "VIC1": "VIC", "SA1": "SA", "QLD1": "QLD", "TAS1"
 LINKS = ["V-SA", "V-S-MNSP1", "NSW1-SA1", "VIC1-NSW1", "T-V-MNSP1"]
 IC_NAMES = {k: v[0] for k, v in geo_table.INTERCONNECTORS.items() if k in LINKS}
 IC_ENDS = {k: (v[1], v[2]) for k, v in geo_table.INTERCONNECTORS.items()}
+# Limits on drawn lines that aren't binding but are within this many units of their right-hand
+# side are kept, so the page can shade lines that are close to a limit. The units are each
+# constraint equation's own (roughly MW of the terms on its left-hand side).
+NEAR_MAX = 100
+_LINES_WATCHED = {}
+
+
+def lines_watched(cid):
+    """The drawn lines and transformers (not interconnectors) a constraint monitors."""
+    if cid not in _LINES_WATCHED:
+        mon = tables.limit_row(cid)["monitored"].split()
+        _LINES_WATCHED[cid] = [e for e in mon if e in tables.ELEMENTS and not tables.ELEMENTS[e][5]]
+    return _LINES_WATCHED[cid]
 
 
 def log(*a):
@@ -131,7 +144,7 @@ def read_interval(t, gens):
     for r in t.get(("DISPATCH", "PRICE"), []):
         if r.get("INTERVENTION", "0") == "0" and fl(r.get("RRP")) is not None:
             price[r["REGIONID"]] = round(fl(r["RRP"]), 2)
-    viol, binding = [], []
+    viol, binding, near = [], [], []
     for r in t.get(("DISPATCH", "CONSTRAINT"), []):
         if r.get("INTERVENTION", "0") != "0":
             continue
@@ -149,6 +162,10 @@ def read_interval(t, gens):
                 except ValueError:
                     pass
             binding.append({"iv": iv, "id": cid, "mv": int(round(mv)), "since": since})
+        elif lines_watched(cid):
+            rhs, lhs = fl(r.get("RHS")), fl(r.get("LHS"))
+            if rhs is not None and lhs is not None and abs(rhs - lhs) < NEAR_MAX:
+                near.append({"iv": iv, "id": cid, "gap": round(abs(rhs - lhs), 1)})
     interval = {
         "iv": iv,
         "day": end.strftime("%a %-d %b"),
@@ -199,7 +216,7 @@ def read_interval(t, gens):
             continue
         lps.append({"iv": iv, "duid": r["DUID"], "adj": int(round(adj)),
                     "local": int(round(price[g["region"]] + adj))})
-    return {"interval": interval, "flows": flows, "binding": binding, "localprices": lps}
+    return {"interval": interval, "flows": flows, "binding": binding, "localprices": lps, "near": near}
 
 
 def previous(site_url):
@@ -321,9 +338,9 @@ def main():
     if prev:
         for r in prev["intervals"]:
             if r["iv"] in wanted_iv:
-                keep[r["iv"]] = {"interval": r, "flows": [], "binding": [], "localprices": []}
-        for name in ("flows", "binding", "localprices"):
-            for r in prev[name]:
+                keep[r["iv"]] = {"interval": r, "flows": [], "binding": [], "localprices": [], "near": []}
+        for name in ("flows", "binding", "localprices", "near"):
+            for r in prev.get(name, []):
                 if r["iv"] in keep:
                     keep[r["iv"]][name].append(r)
     missing = [iv for iv in sorted(wanted_iv, reverse=True) if iv not in keep][:MAX_DOWNLOADS]
@@ -347,9 +364,9 @@ def main():
 
     ivs = sorted(keep)
     live = {"intervals": [keep[iv]["interval"] for iv in ivs]}
-    for name in ("flows", "binding", "localprices"):
+    for name in ("flows", "binding", "localprices", "near"):
         live[name] = [r for iv in ivs for r in keep[iv][name]]
-    seen = sorted({r["id"] for r in live["binding"]} |
+    seen = sorted({r["id"] for r in live["binding"]} | {r["id"] for r in live["near"]} |
                   {c for r in live["flows"] for c in (r.get("limitBy"), r.get("backBy")) if c})
     live["limits"] = [tables.limit_row(c) for c in seen]
     live["meta"] = {
