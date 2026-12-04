@@ -1,0 +1,58 @@
+name: Update the map
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # GitHub's shortest interval; set UPDATE_MINUTES to update less often
+  workflow_dispatch:        # "Run workflow" button in the Actions tab
+  push:
+    branches: [main]
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write       # only for the monthly keep-alive commit
+    outputs:
+      publish: ${{ steps.build.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Read AEMO's latest dispatch files
+        id: build
+        env:
+          UPDATE_MINUTES: ${{ vars.UPDATE_MINUTES }}
+          HISTORY_HOURS: ${{ vars.HISTORY_HOURS }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          FORCE: ${{ github.event_name != 'schedule' }}
+        run: python3 builder/update.py --out _site
+
+      - name: Package the page
+        if: steps.build.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - name: Keep the timer running
+        if: github.event_name == 'schedule'
+        run: python3 builder/keepalive.py
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

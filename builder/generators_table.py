@@ -1,0 +1,150 @@
+"""Approximate (town-level) locations for every DUID that appears in the
+LOCAL_PRICE tables of the 3-4 Dec 2026 dispatch files.
+
+Columns: duid, station, name, area, region, tech, lat, lon, located
+located = "approximate" (town-level, +/- ~20 km) or "uncertain" (DUID inferred
+from its code and from units it moves in step with).
+"""
+
+A, U = "approximate", "uncertain"
+
+ROWS = [
+    # --- Riverina / south-west NSW
+    ("DARLSF1", "Darlington Point", "Darlington Point Solar Farm", "Riverina, NSW", "NSW1", "solar", -34.62, 146.08, A),
+    ("DPNTB1", "Darlington Point", "Darlington Point battery", "Riverina, NSW", "NSW1", "battery", -34.62, 146.08, A),
+    ("RESS1", "Darlington Point", "Riverina battery (stage 1)", "Riverina, NSW", "NSW1", "battery", -34.62, 146.08, A),
+    ("RIVNB2", "Darlington Point", "Riverina battery (stage 2)", "Riverina, NSW", "NSW1", "battery", -34.62, 146.08, A),
+    ("HILLSTN1", "Hillston", "Hillston Sun Farm", "Riverina, NSW", "NSW1", "solar", -33.49, 145.55, A),
+    ("COLEASF1", "Coleambally", "Coleambally Solar Farm", "Riverina, NSW", "NSW1", "solar", -34.85, 145.93, A),
+    ("AVLSF1", "Avonlie", "Avonlie Solar Farm", "Riverina, NSW", "NSW1", "solar", -34.70, 146.45, A),
+    ("FINLYSF1", "Finley", "Finley Solar Farm", "Riverina, NSW", "NSW1", "solar", -35.68, 145.55, A),
+    # --- Wagga area
+    ("URANQ11", "Uranquinty", "Uranquinty gas unit 1", "Wagga area, NSW", "NSW1", "gas", -35.19, 147.25, A),
+    ("URANQ12", "Uranquinty", "Uranquinty gas unit 2", "Wagga area, NSW", "NSW1", "gas", -35.19, 147.25, A),
+    ("URANQ13", "Uranquinty", "Uranquinty gas unit 3", "Wagga area, NSW", "NSW1", "gas", -35.19, 147.25, A),
+    ("URANQ14", "Uranquinty", "Uranquinty gas unit 4", "Wagga area, NSW", "NSW1", "gas", -35.19, 147.25, A),
+    ("BOMENSF1", "Bomen", "Bomen Solar Farm", "Wagga area, NSW", "NSW1", "solar", -35.06, 147.42, A),
+    ("WAGGNSF1", "Wagga North", "Wagga North Solar Farm", "Wagga area, NSW", "NSW1", "solar", -35.01, 147.30, A),
+    ("JUNEESF1", "Junee", "Junee Solar Farm", "Wagga area, NSW", "NSW1", "solar", -34.88, 147.60, A),
+    ("SEBSF1", "Sebastopol", "Sebastopol Solar Farm", "Wagga area, NSW", "NSW1", "solar", -34.58, 147.52, U),
+    # --- Central west / Orana NSW
+    ("WSTWYSF1", "West Wyalong", "West Wyalong Solar Farm", "Central-west NSW", "NSW1", "solar", -33.93, 147.20, A),
+    ("WYASF1", "Wyalong", "Wyalong Solar Farm (likely)", "Central-west NSW", "NSW1", "solar", -33.84, 147.32, U),
+    ("MOLNGSF1", "Molong", "Molong Solar Farm", "Central-west NSW", "NSW1", "solar", -33.10, 148.87, A),
+    ("MANSLR1", "Manildra", "Manildra Solar Farm", "Central-west NSW", "NSW1", "solar", -33.19, 148.69, A),
+    ("GOONSF1", "Goonumbla", "Goonumbla Solar Farm", "Central-west NSW", "NSW1", "solar", -33.05, 148.13, A),
+    ("PARSF1", "Parkes", "Parkes Solar Farm", "Central-west NSW", "NSW1", "solar", -33.17, 148.18, A),
+    ("QPSFB1", "Quorn Park", "Quorn Park solar/battery 1 (likely)", "Central-west NSW", "NSW1", "solar+battery", -33.00, 148.02, U),
+    ("QPSFB2", "Quorn Park", "Quorn Park solar/battery 2 (likely)", "Central-west NSW", "NSW1", "solar+battery", -33.00, 148.02, U),
+    ("FLYCRKWF", "Flyers Creek", "Flyers Creek Wind Farm", "Central-west NSW", "NSW1", "wind", -33.52, 149.07, A),
+    ("JEMALNG1", "Jemalong", "Jemalong Solar", "Central-west NSW", "NSW1", "solar", -33.42, 147.85, A),
+    ("CRURWF1", "Crudine Ridge", "Crudine Ridge Wind Farm", "Central-west NSW", "NSW1", "wind", -32.95, 149.55, A),
+    ("SUNTPSF1", "Suntop", "Suntop Solar Farm", "Orana, NSW", "NSW1", "solar", -32.62, 148.80, A),
+    ("WELLSF1", "Wellington", "Wellington Solar Farm", "Orana, NSW", "NSW1", "solar", -32.56, 148.98, A),
+    ("BODWF1", "Bodangora", "Bodangora Wind Farm", "Orana, NSW", "NSW1", "wind", -32.43, 149.02, A),
+    ("BERYLSF1", "Beryl", "Beryl Solar Farm", "Orana, NSW", "NSW1", "solar", -32.33, 149.45, A),
+    ("NEVERSF1", "Nevertire", "Nevertire Solar Farm", "Orana, NSW", "NSW1", "solar", -31.83, 147.72, A),
+    ("NYNGAN1", "Nyngan", "Nyngan Solar Plant", "Orana, NSW", "NSW1", "solar", -31.56, 147.08, A),
+    # --- Far south-west / far west NSW
+    ("LIMOSF11", "Limondale", "Limondale Solar Farm 1", "Balranald area, NSW", "NSW1", "solar", -34.72, 143.58, A),
+    ("LIMOSF21", "Limondale", "Limondale Solar Farm 2", "Balranald area, NSW", "NSW1", "solar", -34.72, 143.58, A),
+    ("LIMBESS1", "Limondale", "Limondale battery", "Balranald area, NSW", "NSW1", "battery", -34.72, 143.58, A),
+    ("SUNRSF1", "Sunraysia", "Sunraysia Solar Farm", "Balranald area, NSW", "NSW1", "solar", -34.56, 143.72, A),
+    ("BHB1", "Broken Hill", "Broken Hill battery", "Far west NSW", "NSW1", "battery", -31.98, 141.45, A),
+    ("BROKENH1", "Broken Hill", "Broken Hill Solar Plant", "Far west NSW", "NSW1", "solar", -31.98, 141.45, A),
+    ("STWF1", "Silverton", "Silverton Wind Farm", "Far west NSW", "NSW1", "wind", -31.80, 141.22, A),
+    # --- Albury / Murray
+    ("MULWASF1", "Mulwala", "Mulwala Solar Farm", "Albury and Murray, NSW", "NSW1", "solar", -35.97, 146.02, A),
+    ("CRWASF1", "Corowa", "Corowa Solar Farm", "Albury and Murray, NSW", "NSW1", "solar", -35.99, 146.40, A),
+    ("CUSF1", "Culcairn", "Culcairn Solar Farm (likely)", "Albury and Murray, NSW", "NSW1", "solar", -35.67, 147.05, U),
+    ("WLWLSF1", "Walla Walla", "Walla Walla Solar Farm 1", "Albury and Murray, NSW", "NSW1", "solar", -35.76, 146.88, A),
+    ("WLWLSF2", "Walla Walla", "Walla Walla Solar Farm 2", "Albury and Murray, NSW", "NSW1", "solar", -35.76, 146.88, A),
+    ("GESF1", "Glenellen", "Glenellen Solar Farm (likely)", "Albury and Murray, NSW", "NSW1", "solar", -35.91, 146.80, U),
+    ("HUMENSW", "Hume", "Hume hydro (NSW unit)", "Albury and Murray, NSW", "NSW1", "hydro", -36.11, 147.03, A),
+    ("HUMEV", "Hume", "Hume hydro (Victorian unit)", "Albury and Murray, NSW", "VIC1", "hydro", -36.11, 147.03, A),
+    # --- Snowy Mountains
+    ("BLOWERNG", "Blowering", "Blowering hydro", "Snowy Mountains", "NSW1", "hydro", -35.40, 148.25, A),
+    ("TUMUT3", "Tumut 3", "Tumut 3 hydro", "Snowy Mountains", "NSW1", "hydro", -35.61, 148.29, A),
+    ("SNOWYP", "Snowy pumps", "Snowy Hydro pumps (likely Tumut 3)", "Snowy Mountains", "NSW1", "pumping load", -35.64, 148.36, U),
+    ("UPPTUMUT", "Upper Tumut", "Upper Tumut hydro (Tumut 1 and 2)", "Snowy Mountains", "NSW1", "hydro", -35.93, 148.38, A),
+    ("MURRAY", "Murray", "Murray hydro", "Snowy Mountains", "NSW1", "hydro", -36.24, 148.18, A),
+    ("GUTHEGA", "Guthega", "Guthega hydro", "Snowy Mountains", "NSW1", "hydro", -36.38, 148.37, A),
+    # --- Southern Tablelands, ACT, Monaro
+    ("GUNNING1", "Gunning", "Gunning Wind Farm", "Southern Tablelands, NSW", "NSW1", "wind", -34.75, 149.30, A),
+    ("BANGOWF1", "Bango", "Bango Wind Farm 1", "Southern Tablelands, NSW", "NSW1", "wind", -34.68, 148.92, A),
+    ("BANGOWF2", "Bango", "Bango Wind Farm 2", "Southern Tablelands, NSW", "NSW1", "wind", -34.68, 148.92, A),
+    ("RYEPARK1", "Rye Park", "Rye Park Wind Farm", "Southern Tablelands, NSW", "NSW1", "wind", -34.50, 148.95, A),
+    ("CROOKWF2", "Crookwell", "Crookwell 2 Wind Farm", "Southern Tablelands, NSW", "NSW1", "wind", -34.47, 149.55, A),
+    ("CROOKWF3", "Crookwell", "Crookwell 3 Wind Farm", "Southern Tablelands, NSW", "NSW1", "wind", -34.47, 149.55, A),
+    ("GULLRSF1", "Gullen Range", "Gullen Solar Farm", "Southern Tablelands, NSW", "NSW1", "solar", -34.62, 149.42, A),
+    ("GULLRWF1", "Gullen Range", "Gullen Range Wind Farm 1", "Southern Tablelands, NSW", "NSW1", "wind", -34.62, 149.42, A),
+    ("GULLRWF2", "Gullen Range", "Gullen Range Wind Farm 2", "Southern Tablelands, NSW", "NSW1", "wind", -34.62, 149.42, A),
+    ("COLWF01", "Collector", "Collector Wind Farm", "Southern Tablelands, NSW", "NSW1", "wind", -34.92, 149.40, A),
+    ("CAPBES1", "Capital Battery", "Capital Battery", "Canberra area", "NSW1", "battery", -35.38, 149.30, A),
+    ("QBYNB1", "Queanbeyan", "Queanbeyan battery", "Canberra area", "NSW1", "battery", -35.34, 149.21, A),
+    ("WILLBES1", "Williamsdale", "Williamsdale battery", "Canberra area", "NSW1", "battery", -35.57, 149.15, A),
+    ("BOCORWF1", "Boco Rock", "Boco Rock Wind Farm", "Monaro, NSW", "NSW1", "wind", -36.55, 149.05, A),
+    # --- Northern NSW and Hunter
+    ("GNNDHSF1", "Gunnedah", "Gunnedah Solar Farm", "Northern NSW", "NSW1", "solar", -30.95, 150.25, A),
+    ("MOREESF1", "Moree", "Moree Solar Farm", "Northern NSW", "NSW1", "solar", -29.50, 149.83, A),
+    ("METZSF1", "Metz", "Metz Solar Farm", "Northern NSW", "NSW1", "solar", -30.55, 151.88, A),
+    ("WRSF1", "White Rock", "White Rock Solar Farm", "Northern NSW", "NSW1", "solar", -29.75, 151.55, A),
+    ("WRWF1", "White Rock", "White Rock Wind Farm", "Northern NSW", "NSW1", "wind", -29.75, 151.55, A),
+    ("SAPHWF1", "Sapphire", "Sapphire Wind Farm", "Northern NSW", "NSW1", "wind", -29.72, 151.30, A),
+    ("NEWENSF1", "New England", "New England Solar 1", "Northern NSW", "NSW1", "solar", -30.65, 151.45, A),
+    ("NEWENSF2", "New England", "New England Solar 2", "Northern NSW", "NSW1", "solar", -30.65, 151.45, A),
+    ("NESBESS1", "New England", "New England Solar battery 1", "Northern NSW", "NSW1", "battery", -30.65, 151.45, A),
+    ("NESBESS2", "New England", "New England Solar battery 2", "Northern NSW", "NSW1", "battery", -30.65, 151.45, A),
+    ("CABESSA1", "CABESSA1", "Battery CABESSA1 (location uncertain)", "Northern NSW", "NSW1", "battery", -31.10, 150.95, U),
+    ("BW01", "Bayswater", "Bayswater coal unit 1", "Hunter, NSW", "NSW1", "coal", -32.39, 150.95, A),
+    ("BW02", "Bayswater", "Bayswater coal unit 2", "Hunter, NSW", "NSW1", "coal", -32.39, 150.95, A),
+    ("BW03", "Bayswater", "Bayswater coal unit 3", "Hunter, NSW", "NSW1", "coal", -32.39, 150.95, A),
+    ("BW04", "Bayswater", "Bayswater coal unit 4", "Hunter, NSW", "NSW1", "coal", -32.39, 150.95, A),
+    ("LDBESS1", "Liddell battery", "Liddell battery", "Hunter, NSW", "NSW1", "battery", -32.33, 151.02, A),
+    ("HUNTER1", "Hunter Power Station", "Hunter Power Station unit 1 (Kurri Kurri)", "Hunter, NSW", "NSW1", "gas", -32.81, 151.47, A),
+    ("HUNTER2", "Hunter Power Station", "Hunter Power Station unit 2 (Kurri Kurri)", "Hunter, NSW", "NSW1", "gas", -32.81, 151.47, A),
+    ("HEZ1", "HEZ1", "HEZ1 (Hunter, location uncertain)", "Hunter, NSW", "NSW1", "unknown", -32.88, 151.36, U),
+    # --- Victoria
+    ("KARSF1", "Karadoc", "Karadoc Solar Farm", "North-west Victoria", "VIC1", "solar", -34.30, 142.35, A),
+    ("YATSF1", "Yatpool", "Yatpool Solar Farm", "North-west Victoria", "VIC1", "solar", -34.38, 142.20, A),
+    ("CRWARP1", "Carwarp", "Carwarp Solar Farm (likely)", "North-west Victoria", "VIC1", "solar", -34.47, 142.21, U),
+    ("BANN1", "Bannerton", "Bannerton Solar Park", "North-west Victoria", "VIC1", "solar", -34.70, 142.78, A),
+    ("WEMENSF1", "Wemen", "Wemen Solar Farm", "North-west Victoria", "VIC1", "solar", -34.80, 142.63, A),
+    ("KIAMSF1", "Kiamal", "Kiamal Solar Farm", "North-west Victoria", "VIC1", "solar", -35.00, 142.30, A),
+    ("KESSB1", "Koorangie", "Koorangie battery (likely)", "North-west Victoria", "VIC1", "battery", -35.73, 143.70, U),
+    ("GANNSF1", "Gannawarra", "Gannawarra Solar Farm", "North-west Victoria", "VIC1", "solar", -35.68, 143.85, A),
+    ("GANNB1", "Gannawarra", "Gannawarra battery", "North-west Victoria", "VIC1", "battery", -35.68, 143.85, A),
+    ("KERNGSP1", "Kerang", "Kerang Solar Plant", "North-west Victoria", "VIC1", "solar", -35.76, 143.97, A),
+    ("COHUNSF1", "Cohuna", "Cohuna Solar Farm", "North-west Victoria", "VIC1", "solar", -35.80, 144.22, A),
+    ("MUWAWF1", "Murra Warra", "Murra Warra Wind Farm 1", "Western Victoria", "VIC1", "wind", -36.45, 142.25, A),
+    ("MUWAWF2", "Murra Warra", "Murra Warra Wind Farm 2", "Western Victoria", "VIC1", "wind", -36.45, 142.25, A),
+    ("HREPSF1", "Horsham", "Horsham Solar Farm (likely)", "Western Victoria", "VIC1", "solar", -36.75, 142.22, U),
+    ("KIATAWF1", "Kiata", "Kiata Wind Farm", "Western Victoria", "VIC1", "wind", -36.35, 141.80, A),
+    ("BULGANA1", "Bulgana", "Bulgana Wind Farm", "Western Victoria", "VIC1", "wind", -37.05, 142.98, A),
+    ("BULBES1", "Bulgana", "Bulgana battery (likely)", "Western Victoria", "VIC1", "battery", -37.05, 142.98, U),
+    ("CROWLWF1", "Crowlands", "Crowlands Wind Farm", "Western Victoria", "VIC1", "wind", -37.16, 143.13, A),
+    ("ARWF1", "Ararat", "Ararat Wind Farm", "Western Victoria", "VIC1", "wind", -37.28, 142.98, A),
+    ("DARTM1", "Dartmouth", "Dartmouth hydro", "North-east Victoria", "VIC1", "hydro", -36.55, 147.52, A),
+    ("MCKAY1", "McKay Creek", "McKay Creek hydro", "North-east Victoria", "VIC1", "hydro", -36.88, 147.25, A),
+    ("WKIEWA1", "West Kiewa", "West Kiewa hydro", "North-east Victoria", "VIC1", "hydro", -36.75, 147.16, A),
+    ("EILDON1", "Eildon", "Eildon hydro 1", "North-east Victoria", "VIC1", "hydro", -37.23, 145.92, A),
+    ("EILDON2", "Eildon", "Eildon hydro 2", "North-east Victoria", "VIC1", "hydro", -37.23, 145.92, A),
+    # --- South Australia
+    ("CNUNDAWF", "Canunda", "Canunda Wind Farm", "South-east SA", "SA1", "wind", -37.72, 140.36, A),
+    ("LKBONNY1", "Lake Bonney", "Lake Bonney Wind Farm 1", "South-east SA", "SA1", "wind", -37.77, 140.44, A),
+    ("LKBONNY2", "Lake Bonney", "Lake Bonney Wind Farm 2", "South-east SA", "SA1", "wind", -37.77, 140.44, A),
+    ("LKBONNY3", "Lake Bonney", "Lake Bonney Wind Farm 3", "South-east SA", "SA1", "wind", -37.77, 140.44, A),
+    ("LBB1", "Lake Bonney", "Lake Bonney battery", "South-east SA", "SA1", "battery", -37.77, 140.44, A),
+    ("SNUG1", "Snuggery", "Snuggery Power Station", "South-east SA", "SA1", "diesel", -37.64, 140.45, A),
+    ("LADBROK1", "Ladbroke Grove", "Ladbroke Grove gas unit 1", "South-east SA", "SA1", "gas", -37.47, 140.85, A),
+    ("LADBROK2", "Ladbroke Grove", "Ladbroke Grove gas unit 2", "South-east SA", "SA1", "gas", -37.47, 140.85, A),
+    # --- Tasmania
+    ("MUSSELR1", "Musselroe", "Musselroe Wind Farm", "Tasmania", "TAS1", "wind", -40.85, 148.05, A),
+    ("GRANWF1", "Granville Harbour", "Granville Harbour Wind Farm", "Tasmania", "TAS1", "wind", -41.80, 145.07, A),
+]
+
+COLS = ["duid", "station", "name", "area", "region", "tech", "lat", "lon", "located"]
+
+
+def table():
+    return [dict(zip(COLS, r)) for r in ROWS]

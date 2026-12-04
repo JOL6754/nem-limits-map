@@ -1,0 +1,51 @@
+# NEM network limits, live
+
+A phone-friendly map of the transmission limits AEMO's dispatch engine is running into in SA, Victoria and NSW. It updates from AEMO's 5-minute dispatch files.
+
+Each update, a GitHub Actions job downloads the newest DispatchIS files from AEMO's NEMweb. It reads the regional prices, interconnector flows, binding constraints and local price adjustments, then republishes the page on GitHub Pages. Your phone just opens the page.
+
+## Set it up
+
+1. Create a **public** repository on GitHub, for example `nem-limits-map`, and add these files to it. Keep the folders, including `.github/workflows/update.yml`.
+2. In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
+3. Open the **Actions** tab and allow workflows if GitHub asks. Then choose **Update the map → Run workflow**.
+4. When the run finishes (a minute or two), the page is at `https://<your-username>.github.io/<repository-name>/`. On your phone, open it and add it to your home screen.
+
+After that it updates by itself.
+
+## Settings
+
+Open **Settings → Secrets and variables → Actions → Variables** and add any of these:
+
+| Variable | What it does | Default |
+|---|---|---|
+| `UPDATE_MINUTES` | How often to fetch new data, in minutes. 5 is the shortest GitHub allows. | 5 |
+| `HISTORY_HOURS` | How many hours back the page's slider reaches (1–24). | 3 |
+| `SITE_URL` | Only needed if you put the page on your own domain. | your github.io address |
+
+Changes apply from the next run. GitHub's timer still runs every 5 minutes. When `UPDATE_MINUTES` is larger, the runs in between stop after a few seconds without publishing anything.
+
+To pause updates, go to **Actions → Update the map → ⋯ → Disable workflow**. To resume, choose **Enable workflow**.
+
+## What it costs
+
+Nothing while the repository is public. GitHub doesn't charge for standard Actions runners or for Pages on public repositories. AEMO's data is free.
+
+## Good to know
+
+- **Timing.** GitHub's timer can run late, or skip a run, when GitHub is busy. So the newest data may be 5–20 minutes old. The page shows the age of its newest data and checks for new data every minute while it's open.
+- **Keeping the timer on.** GitHub pauses timers in repositories with no activity for 60 days. The job makes an empty commit about once a month to prevent that. If GitHub pauses it anyway, open the Actions tab and choose **Enable workflow**.
+- **What's drawn.** About 70 lines, transformers and links between SA and Sydney are drawn, with HumeLink (being built) for reference. Substation positions are approximate and routes are schematic.
+- **Descriptions.** 54 constraints have hand-written descriptions in `builder/tables.py`. Any other constraint is read from its name using AEMO's naming pattern. It's drawn only if its name contains a line number or transformer code that's on the map, and its description says it was read from the name. Names don't always follow the pattern, so treat those descriptions as a guide.
+- **Data.** Data comes from AEMO (NEMweb). This project isn't affiliated with AEMO.
+
+## Files
+
+- `.github/workflows/update.yml`: the timer and the publishing steps.
+- `builder/update.py`: downloads and reads AEMO's files and builds the site. It uses only the Python standard library.
+- `builder/tables.py`: substations, lines, constraint descriptions and the name decoder.
+- `builder/generators_table.py`, `builder/geo_table.py`: generator areas and the map outline.
+- `builder/keepalive.py`: the monthly empty commit.
+- `site/`: the page (`index.html`, `dash-lite.js`) and its home-screen icon.
+
+To try it on your own computer: `python3 builder/update.py --out _site --force`, then `python3 -m http.server -d _site` and open http://localhost:8000.
