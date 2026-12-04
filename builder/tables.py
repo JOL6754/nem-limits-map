@@ -3,7 +3,6 @@
 STATIONS: approximate substation locations (lon, lat), to roughly 10-20 km.
 ELEMENTS: transmission lines, transformers and the DC link, drawn station to
 station (with a few waypoints) - schematic routes, not surveyed ones.
-BUILDING / BUILDING_STATIONS: HumeLink, under construction, drawn for reference only.
 LIMITS: what each constraint equation seen in the dispatch files limits, in
 plain words, and which drawn elements it monitors, which outage it assumes and
 which trip it guards against.
@@ -25,7 +24,7 @@ STATIONS = {
     "MON": ("Monash", 140.60, -34.25, "SA", 2),
     "TBD": ("Tailem Bend", 139.45, -35.26, "SA", 3),
     "SEA": ("South East", 140.78, -37.72, "SA", 2),
-    "HEY": ("Heywood", 141.63, -38.13, "VIC", 1),
+    "HEY": ("Heywood", 141.63, -38.13, "VIC", 2),
     "MLB": ("Moorabool", 144.21, -37.98, "VIC", 3),
     "MEL": ("Melbourne", 144.96, -37.81, "VIC", 1),
     "SMG": ("South Morang", 145.09, -37.63, "VIC", 3),
@@ -72,6 +71,19 @@ STATIONS = {
     "ORN": ("Orange North", 149.11, -33.25, "NSW", 3),
     "PKS": ("Parkes", 148.18, -33.13, "NSW", 3),
     "CRR": ("Crudine Ridge", 149.67, -32.92, "NSW", 3),
+    # Eastern Victoria, where Basslink lands
+    "LYA": ("Loy Yang", 146.58, -38.25, "VIC", 2),
+    "HWD": ("Hazelwood", 146.39, -38.27, "VIC", 3),
+    "ROW": ("Rowville", 145.24, -37.93, "VIC", 3),
+    # Tasmania (220 kV backbone, schematic)
+    "GTN": ("George Town", 146.84, -41.12, "TAS", 1),
+    "SHF": ("Sheffield", 146.33, -41.38, "TAS", 2),
+    "FAR": ("Farrell", 145.55, -41.78, "TAS", 3),
+    "HAD": ("Hadspen", 147.06, -41.50, "TAS", 3),
+    "PAL": ("Palmerston", 147.17, -41.66, "TAS", 2),
+    "WAD": ("Waddamana", 146.74, -42.12, "TAS", 3),
+    "LIA": ("Liapootah", 146.47, -42.30, "TAS", 3),
+    "HOB": ("Hobart", 147.30, -42.88, "TAS", 1),
 }
 
 # id: (name, number, kV, kind, path, interconnector, positive flow follows path?)
@@ -158,15 +170,33 @@ ELEMENTS = {
     "YSTX": ("Yass 330/132 kV transformers", "", 330, "tx", ["YAS"], "", True),
     "WETX": ("Wemen transformer", "", 220, "tx", ["WEM"], "", True),
     "SETX": ("South East transformers", "", 275, "tx", ["SEA"], "", True),
+    # Basslink (T-V-MNSP1, + = TAS to VIC) and the Latrobe Valley lines it feeds
+    "BASSLINK": ("Basslink (DC)", "", 400, "dc", ["GTN", (146.93, -40.8), (147.06, -39.6), (147.10, -38.42), "LYA"], "T-V-MNSP1", True),
+    "LYA_HWD": ("Loy Yang – Hazelwood", "", 500, "ac", ["LYA", "HWD"], "", True),
+    "HWD_ROW": ("Hazelwood – Rowville", "", 500, "ac", ["HWD", (145.75, -38.10), "ROW"], "", True),
+    "HWD_SMG": ("Hazelwood – South Morang", "", 500, "ac", ["HWD", (145.80, -37.85), "SMG"], "", True),
+    "ROW_MEL": ("Rowville – Melbourne", "", 220, "ac", ["ROW", "MEL"], "", True),
+    # Tasmania, 220 kV (schematic)
+    "GTN_SHF": ("George Town – Sheffield", "", 220, "ac", ["GTN", "SHF"], "", True),
+    "SHF_FAR": ("Sheffield – Farrell", "", 220, "ac", ["SHF", "FAR"], "", True),
+    "GTN_PAL": ("George Town – Hadspen – Palmerston", "", 220, "ac", ["GTN", "HAD", "PAL"], "", True),
+    "SHF_PAL": ("Sheffield – Palmerston", "", 220, "ac", ["SHF", "PAL"], "", True),
+    "PAL_WAD": ("Palmerston – Waddamana", "", 220, "ac", ["PAL", "WAD"], "", True),
+    "WAD_LIA": ("Waddamana – Liapootah", "", 220, "ac", ["WAD", "LIA"], "", True),
+    "FAR_LIA": ("Farrell – Liapootah", "", 220, "ac", ["FAR", "LIA"], "", True),
+    "LIA_HOB": ("Liapootah – Hobart", "", 220, "ac", ["LIA", (146.95, -42.65), "HOB"], "", True),
+    "PAL_HOB": ("Palmerston – Hobart (east)", "", 220, "ac", ["PAL", (147.55, -42.30), "HOB"], "", True),
 }
 
 # Where each interconnector's flow is labelled (element id).
-IC_LABEL_ELEMENT = {"NSW1-SA1": "PEC_DB", "V-SA": "HEY_SE", "V-S-MNSP1": "MLINK", "VIC1-NSW1": "DDG_MUR"}
+IC_LABEL_ELEMENT = {"NSW1-SA1": "PEC_DB", "V-SA": "HEY_SE", "V-S-MNSP1": "MLINK", "VIC1-NSW1": "DDG_MUR",
+                    "T-V-MNSP1": "BASSLINK"}
 IC_ELEMENTS = {
     "NSW1-SA1": "PEC_DW PEC_DB PEC_BB PEC_RB",
     "V-SA": "HEY_SE",
     "V-S-MNSP1": "MLINK",
     "VIC1-NSW1": "DDG_MUR L060 L0X1",
+    "T-V-MNSP1": "BASSLINK",
 }
 
 # Constraint catalogue.
@@ -175,7 +205,11 @@ IC_ELEMENTS = {
 #        "from name" = read from the constraint's name under AEMO's naming pattern.
 G_SOUTH, G_IC, G_WEST, G_VIC, G_CW, G_MARKET, G_ELSE = (
     "Southern NSW to Sydney", "Interconnector limits", "Murraylink and SA Riverland",
-    "Victoria", "Central-west NSW", "Market rules", "Elsewhere (not mapped)")
+    "Within Victoria", "Central-west NSW", "Market rules", "Elsewhere (not mapped)")
+# Links between regions; the limits above are regrouped onto them below.
+G_SANSW, G_VICNSW, G_SAVIC, G_VICTAS = (
+    "SA–NSW (EnergyConnect)", "Victoria–NSW", "SA–Victoria", "Victoria–Tasmania (Basslink)")
+GROUP_ORDER = [G_SAVIC, G_VICTAS, G_VICNSW, G_SANSW, G_SOUTH, G_VIC, G_CW, G_MARKET, G_ELSE]
 VNI = IC_ELEMENTS["VIC1-NSW1"]
 LIMITS = {
     "N::N_CNCW_2": (G_SOUTH, "stability, line 6 out",
@@ -313,57 +347,31 @@ LIMITS.update({
 for _c in ("#R037920_002_RAMP_F", "#R037920_002_RAMP_V", "#R037920_003_RAMP_F", "#R037920_003_RAMP_V"):
     LIMITS[_c] = (G_ELSE, "ramp limit", "Ramp limit set for individual generating units. Not drawn.", "", "", "", "from name")
 
+# Which link between regions each limit belongs to.
+REGROUP = {
+    G_VICNSW: ["V^^N_CNCW_1", "N>>NIL_060_051", "V>>N_NIL_65_051", "V^^N_NIL_1", "NRM_VIC1_NSW1", "NRM_NSW1_VIC1"],
+    G_SANSW: ["NS_350_TEST", "NS_350_DYN_TEST", "SN_350_TEST", "SN_350_DYN_TEST", "N>>NIL_BUTX_BUTX_LV",
+              "NRM_SA1_NSW1", "NRM_NSW1_SA1"],
+    G_SAVIC: ["S:V_600_HY_TEST", "S:V_600_HY_TEST_DYN", "SVML^NIL_MH-CAP_ON", "S>NIL_NWRB2_NWRB1",
+              "S>NIL_MHNW1_MHNW2", "S>V_NIL_SETX_SETX1", "SVML_ROC_80", "VSML_ROC_80", "NRM_SA1_VIC1"],
+    G_VICTAS: ["TVBL_ROC", "VTBL_ROC", "T_ROCOF_3_3"],
+}
+for _g, _ids in REGROUP.items():
+    for _c in _ids:
+        LIMITS[_c] = (_g,) + LIMITS[_c][1:]
+
 
 # Short names for labels on the map (numbered lines are labelled "Line <number>").
 SHORT = {"BUTX": "Buronga TX", "YSTX": "Yass TX", "WETX": "Wemen TX", "SETX": "South East TX",
          "MHNW": "Monash–NWB 132 kV", "NWRB": "NWB–Robertstown 132 kV", "HEY_SE": "Heywood",
-         "MLINK": "Murraylink"}
-
-
-# Under construction: HumeLink (Transgrid). It is not in the dispatch files; it is drawn
-# so the map shows where the new path will run. Positions are traced roughly from
-# Transgrid's HumeLink route maps, fact sheets and newsletters (2025-26):
-# - Gugaa substation is at Gregadoo, about 11 km south-east of Wagga substation;
-# - HumeLink West (about 140 km of 500 kV double circuit) runs from Wagga via Gugaa,
-#   Tarcutta and Ellerslie to Wondalga, near Adelong, then via Green Hills and Bago
-#   State Forests to Maragle, east of Tumbarumba, where Snowy 2.0 connects;
-# - HumeLink East (about 237 km of 500 kV double circuit) runs from Wondalga north past
-#   Tumut and Adjungbilly, across the Murrumbidgee, past Yass and Gunning to Bannaby.
-# Transgrid's target for completion is late 2027 (CEFC; Transgrid). The 2,200 MW figure is
-# the southern-to-central NSW capacity used for HumeLink in market modelling based on
-# AEMO's ISP (ACIL Allen memo to the AER, June 2024). The other "likely effect" notes are
-# a reading of where the lines run, not modelling.
-HUMELINK_DUE = "late 2027"
-BUILDING_STATIONS = {
-    "GUG": ("Gugaa", 147.43, -35.23, "NSW", 3),
-    "MRG": ("Maragle (Snowy 2.0)", 148.22, -35.83, "NSW", 2),
-}
-WONDALGA = (148.11, -35.40)
-BUILDING = {
-    # id: (name, kV, path, what it is, likely effect)
-    "HL_W": ("HumeLink West", 500,
-             ["WAG", "GUG", (147.58, -35.30), (147.74, -35.28), (147.95, -35.33), WONDALGA,
-              (148.14, -35.52), (148.16, -35.68), "MRG"],
-             "Wagga, through the new Gugaa substation, to Maragle, where Snowy 2.0 connects. "
-             "It meets HumeLink East at Wondalga. About 140 km of 500 kV double-circuit line.",
-             "Likely effect: a second strong path between Wagga and the Tumut area, alongside "
-             "line 051, so the limits tied to losing line 051 should ease."),
-    "HL_E": ("HumeLink East", 500,
-             [WONDALGA, (148.25, -35.24), (148.41, -35.08), (148.50, -34.90), (148.68, -34.80),
-              (148.93, -34.76), (149.25, -34.70), (149.45, -34.66), (149.70, -34.58), "BAN"],
-             "Wondalga to Bannaby. About 237 km of 500 kV double-circuit line.",
-             "Likely effect: a new path from southern NSW to Bannaby across the cut that limits "
-             "flow towards Sydney (N::N_CNCW_2 capped it while line 6 was out in December 2026). "
-             "Market modelling based on AEMO's ISP counts HumeLink as about 2,200 MW of extra "
-             "capacity from southern to central NSW."),
-}
+         "MLINK": "Murraylink", "BASSLINK": "Basslink"}
 
 
 def coords(path):
     out = []
     for p in path:
         if isinstance(p, str):
-            s = STATIONS.get(p) or BUILDING_STATIONS[p]
+            s = STATIONS[p]
             out.append((s[1], s[2]))
         else:
             out.append(p)
@@ -371,11 +379,8 @@ def coords(path):
 
 
 def station_rows():
-    rows = [{"id": k, "name": v[0], "lon": v[1], "lat": v[2], "region": v[3], "priority": v[4], "due": ""}
+    return [{"id": k, "name": v[0], "lon": v[1], "lat": v[2], "region": v[3], "priority": v[4]}
             for k, v in STATIONS.items()]
-    rows += [{"id": k, "name": v[0], "lon": v[1], "lat": v[2], "region": v[3], "priority": v[4],
-              "due": HUMELINK_DUE} for k, v in BUILDING_STATIONS.items()]
-    return rows
 
 
 def element_rows():
@@ -384,12 +389,7 @@ def element_rows():
         rows.append({"id": k, "name": name, "number": number, "kv": kv, "kind": kind,
                      "short": f"Line {number}" if number else SHORT.get(k, name),
                      "coords": coords(path), "ic": ic,
-                     "flowLabel": next((i for i, e in IC_LABEL_ELEMENT.items() if e == k), ""),
-                     "due": "", "about": "", "effect": ""})
-    for k, (name, kv, path, about, effect) in BUILDING.items():
-        rows.append({"id": k, "name": name, "number": "", "kv": kv, "kind": "ac", "short": name,
-                     "coords": coords(path), "ic": "", "flowLabel": "",
-                     "due": HUMELINK_DUE, "about": about, "effect": effect})
+                     "flowLabel": next((i for i, e in IC_LABEL_ELEMENT.items() if e == k), "")})
     return rows
 
 
@@ -422,29 +422,57 @@ NAME_RE = re.compile(r"^([NVSQT]{1,3})(>>|>|\^\^|\^|::|:)(.+)$")
 # end in a variant number.
 NUMBER_TO_ELEMENT = {v[1]: k for k, v in ELEMENTS.items() if v[1] and v[1] not in ("1", "2", "67/68")}
 TX_CODES = {k: k for k, v in ELEMENTS.items() if v[3] == "tx"}
+# Short codes that name an interconnector in constraint names.
+CODE_TO_ELEMENT = {"BL": "BASSLINK", "HY": "HEY_SE", "ML": "MLINK"}
+# Victorian terminal-station codes, so a pair such as BATS_BETS can name the line between them.
+STATION_CODES = {"HYTS": "HEY", "MLTS": "MLB", "SMTS": "SMG", "DDTS": "DDG", "WOTS": "WOD", "RCTS": "RCL",
+                 "KGTS": "KER", "WETS": "WEM", "HOTS": "HOR", "BATS": "BAL", "BETS": "BEN", "SHTS": "SHE",
+                 "GNTS": "GLN", "ROTS": "ROW", "HWPS": "HWD", "HWTS": "HWD", "LYPS": "LYA"}
+PAIR_TO_ELEMENT = {}
+for _k, _v in ELEMENTS.items():
+    _ends = [p for p in _v[4] if isinstance(p, str)]
+    for _a, _b in zip(_ends, _ends[1:]):
+        PAIR_TO_ELEMENT.setdefault(frozenset((_a, _b)), _k)
 
 # Which group a drawn element belongs to, for limits read from their names.
-_SOUTH = ("L051 L060 L62 L63 L64 L65 L66 LT_YAS UT_YAS UT_CBR LT_CBR CBR_YAS L6 CAP_KGV KGV_DAP L5 L3L L4 "
-          "YAS_GUL L61 L8 L16 AVO_SYD DAP_SYD BAN_SYD L977 L9R6 L991 L993 L970 YSTX X5 L0X1").split()
-_WEST = "MHNW NWRB MLINK BUTX SETX SE_TB TB_ADL RB_ADL".split()
-_VIC = ("HEY_MLB MLB_MEL MEL_SMG SMG_DDG DDG_WOD RCL_WEM WEM_KER KER_BEN RCL_HOR HOR_BAL BAL_MLB BEN_BAL "
-        "BEN_DDG WETX").split()
+_SOUTH = ("L051 L64 LT_YAS UT_YAS UT_CBR LT_CBR CBR_YAS L6 CAP_KGV KGV_DAP L5 L3L L4 "
+          "YAS_GUL L61 L8 L16 AVO_SYD DAP_SYD BAN_SYD L977 L9R6 L991 L993 L970 YSTX").split()
+_SANSW = "PEC_DW PEC_DB PEC_BB PEC_RB BUTX X5 L0X1 L63".split()
+_VICNSW = "DDG_MUR L060 L62 L65 L66 SMG_DDG DDG_WOD".split()
+_SAVIC = "HEY_SE MHNW NWRB MLINK SETX SE_TB TB_ADL RB_ADL".split()
+_VICTAS = "BASSLINK GTN_SHF SHF_FAR GTN_PAL SHF_PAL PAL_WAD WAD_LIA FAR_LIA LIA_HOB PAL_HOB".split()
+_VIC = ("HEY_MLB MLB_MEL MEL_SMG RCL_WEM WEM_KER KER_BEN RCL_HOR HOR_BAL BAL_MLB BEN_BAL "
+        "BEN_DDG WETX LYA_HWD HWD_ROW HWD_SMG ROW_MEL").split()
 _CW = "L72 WOL_WEL WOL_MTP L94P L94K L94T L945 L9ML BAN_MTP MTP_SYD".split()
-_IC = "PEC_DW PEC_DB PEC_BB PEC_RB HEY_SE DDG_MUR".split()
 ELEMENT_GROUP = {}
-for _g, _ids in ((G_SOUTH, _SOUTH), (G_WEST, _WEST), (G_VIC, _VIC), (G_CW, _CW), (G_IC, _IC)):
+for _g, _ids in ((G_SOUTH, _SOUTH), (G_SANSW, _SANSW), (G_VICNSW, _VICNSW), (G_SAVIC, _SAVIC),
+                 (G_VICTAS, _VICTAS), (G_VIC, _VIC), (G_CW, _CW)):
     for _i in _ids:
         ELEMENT_GROUP[_i] = _g
+LINK_GROUP = {frozenset(("SA1", "VIC1")): G_SAVIC, frozenset(("VIC1", "NSW1")): G_VICNSW,
+              frozenset(("SA1", "NSW1")): G_SANSW, frozenset(("TAS1", "VIC1")): G_VICTAS}
 
 
 def _element(token):
     token = token.upper()
     if token in NUMBER_TO_ELEMENT:
         return NUMBER_TO_ELEMENT[token]
+    if token in CODE_TO_ELEMENT:
+        return CODE_TO_ELEMENT[token]
     for code in TX_CODES:
         if token.startswith(code):
             return code
     return ""
+
+
+def _pairs(tokens):
+    """Lines named by two Victorian station codes in a row, e.g. BATS_BETS."""
+    found = []
+    for a, b in zip(tokens, tokens[1:]):
+        sa, sb = STATION_CODES.get(a.upper()), STATION_CODES.get(b.upper())
+        if sa and sb and frozenset((sa, sb)) in PAIR_TO_ELEMENT:
+            found.append(PAIR_TO_ELEMENT[frozenset((sa, sb))])
+    return found
 
 
 def _label(eid):
@@ -461,6 +489,10 @@ def _named(eid):
 REGION_NAME = {"NSW1": "NSW", "VIC1": "Victoria", "SA1": "SA", "QLD1": "Queensland", "TAS1": "Tasmania"}
 
 
+REGION_ID = {"N": "NSW1", "V": "VIC1", "S": "SA1", "T": "TAS1", "Q": "QLD1"}
+LINE_LIKE = re.compile(r"(?!NIL)(?:[0-9][0-9A-Z]{1,3}|[0-9A-Z]{1,3}[0-9])")  # 996, 9R6, 0X1, 94K, X5
+
+
 def decode(cid):
     """(group, short, what, monitored, trip, outage, basis) for a constraint this table lacks."""
     basis = "read from name"
@@ -468,14 +500,35 @@ def decode(cid):
         parts = cid.split("_")
         if len(parts) == 3:
             frm, to = (REGION_NAME.get(p, p) for p in parts[1:])
-            return (G_MARKET, "counter-price clamp",
+            return (LINK_GROUP.get(frozenset(parts[1:]), G_MARKET), "counter-price clamp",
                     f"Negative-residue clamp: AEMO holds back flow from {frm} to {to} that runs against the price difference.",
                     "", "", "", basis)
     if cid.startswith("L_"):
         return (G_MARKET, "loop equation", "Loop equation tying interconnector flows together, as the physics of a loop requires.",
                 "", "", "", basis)
     if "_TEST" in cid:
-        return (G_IC, "test limit", "Commissioning or test limit, usually on an interconnector.", "", "", "", basis)
+        toks = set(re.split(r"[_:^>]+", cid))
+        if cid.startswith(("NS_", "SN_")):
+            return (G_SANSW, "test limit", "Commissioning test limit on EnergyConnect.", IC_ELEMENTS["NSW1-SA1"], "", "", basis)
+        if "HY" in toks:
+            return (G_SAVIC, "test limit", "Test limit on Heywood.", "HEY_SE", "", "", basis)
+        if "BL" in toks:
+            return (G_VICTAS, "test limit", "Test limit on Basslink.", "BASSLINK", "", "", basis)
+        return (G_ELSE, "test limit", "Commissioning or test limit, usually on an interconnector.", "", "", "", basis)
+    if "ROCOF" in cid:
+        if cid.startswith("T"):
+            return (G_VICTAS, "frequency",
+                    "Tasmanian rate-of-change-of-frequency limit: keeps frequency from changing too fast if a large "
+                    "generator or Basslink trips. It can cap Basslink's flow.", "", "", "", basis)
+        return (G_ELSE, "frequency", "Rate-of-change-of-frequency limit.", "", "", "", basis)
+    if cid.startswith("F_"):
+        return (G_VICTAS if cid.startswith("F_T") else G_ELSE, "FCAS",
+                "Frequency-control (FCAS) requirement. These can cap an interconnector's flow, for example so a region "
+                "keeps enough reserve if the link trips.", "", "", "", basis)
+    if "ROC" in cid and ("BL" in cid or "ML" in cid):
+        link = "Basslink" if "BL" in cid else "Murraylink"
+        return (G_VICTAS if link == "Basslink" else G_SAVIC, "ramp rate",
+                f"Ramp-rate limit: how fast {link}'s flow can change from one interval to the next.", "", "", "", basis)
     if cid.startswith(("#", "C_")) or "ROC" in cid:
         return (G_ELSE, "unit or ramp limit", "A limit on individual generating units or on how fast a flow can change. Not drawn.",
                 "", "", "", basis)
@@ -483,35 +536,62 @@ def decode(cid):
     if not m:
         return (G_ELSE, "", "A limit whose name doesn't follow AEMO's usual pattern, so it isn't drawn.", "", "", "", basis)
     region, sym, rest = m.groups()
-    where = REGION_WORD.get(region[0], "")
+    r1 = region[0]
     kind = KIND_WORD[sym]
-    tokens = [t for t in rest.split("_") if t]
+    tokens = [t for t in re.split(r"[_-]+", rest) if t]
+    r2 = ""
     if len(tokens) > 1 and tokens[0] in REGION_WORD:
-        tokens = tokens[1:]  # region of the outage, e.g. V^^N_NIL_1
+        r2, tokens = tokens[0], tokens[1:]  # second region, e.g. V^^N_NIL_1
     outage_tok = tokens[0] if tokens else ""
     outage = "" if outage_tok.upper() == "NIL" else _element(outage_tok)
-    found = [e for e in (_element(t) for t in tokens[1:]) if e]
-    monitored = found[0] if kind == "thermal" and found else ""
-    trip = found[1] if kind == "thermal" and len(found) > 1 and found[1] != monitored else ""
-    group = ELEMENT_GROUP.get(monitored or outage, G_ELSE)
-    phrase = f"{where} {KIND_PHRASE[kind]}".strip()
+    mon_tok = tokens[1] if len(tokens) > 1 else ""
+    trip_tok = tokens[2] if len(tokens) > 2 else ""
+    monitored = trip = ""
+    if kind == "thermal":
+        # the pattern puts the watched line first and the trip second
+        monitored = _element(mon_tok) if mon_tok else ""
+        trip = _element(trip_tok) if trip_tok else ""
+        if not monitored:
+            pairs = _pairs(tokens[1:])
+            monitored = pairs[0] if pairs else ""
+    else:
+        links = [e for e in (_element(t) for t in tokens) if e and ELEMENTS[e][5]]
+        monitored = links[0] if links else ""
+    if trip == monitored:
+        trip = ""
+    pair = frozenset((REGION_ID.get(r1), REGION_ID.get(r2))) if r2 and r2 != r1 else None
+    link_group = LINK_GROUP.get(pair) if pair else None
+    group = (ELEMENT_GROUP.get(monitored or outage) or ELEMENT_GROUP.get(trip) or link_group
+             or (G_VICTAS if r1 == "T" else G_ELSE))
+
+    phrase = f"{REGION_WORD.get(r1, '')} {KIND_PHRASE[kind]}".strip()
     phrase = phrase[0].upper() + phrase[1:]
+    if link_group and not monitored:
+        a, b = (REGION_NAME[REGION_ID[r]] for r in (r1, r2))
+        phrase += f" on flow between {a} and {b}"
+    trip_text = _label(trip) if trip else (f"line {trip_tok}" if LINE_LIKE.fullmatch(trip_tok.upper() or "-") else "")
     body = ""
-    if monitored:
-        body = f"keeps {_named(monitored)} within its rating"
-        if trip:
-            body += f" if {_label(trip)} trips"
+    if monitored and (kind != "thermal" or ELEMENTS[monitored][5]):
+        body = f"limits flow on {_named(monitored)}"
+    elif monitored:
+        named = _named(monitored)
+        their = "their" if re.sub(r"\s*\(.*?\)$", "", named).endswith("s") else "its"
+        body = f"keeps {named} within {their} rating"
+    elif kind == "thermal" and LINE_LIKE.fullmatch(mon_tok.upper() or "-"):
+        body = f"keeps line {mon_tok} within its rating"
+    if body and kind == "thermal" and trip_text:
+        body += f" if {trip_text} trips"
     if outage:
         body += (", " if body else "") + f"while {_named(outage)} is out of service"
     elif outage_tok and outage_tok.upper() != "NIL":
         body += (", " if body else "") + f"during outage set {outage_tok}"
     what = phrase + (": " + body if body else "") + "."
     if not monitored and not outage:
-        what += " Not on this map: its name doesn't match a line drawn here."
+        what += " Not drawn: no line in its name is on this map."
     what += " (Read from the constraint's name.)"
     short = kind
-    if trip:
-        short += f" if {ELEMENTS[trip][1] or ELEMENTS[trip][0]} trips"
+    if trip_text and kind == "thermal":
+        short += " if " + (ELEMENTS[trip][1] if trip and ELEMENTS[trip][1] else trip_text.replace("line ", "")) + " trips"
     if outage:
         short += f", {_label(outage)} out"
     return (group, short, what, monitored, trip, outage, basis)

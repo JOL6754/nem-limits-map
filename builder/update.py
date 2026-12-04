@@ -43,7 +43,7 @@ import generators_table  # noqa: E402
 import geo_table  # noqa: E402
 import tables  # noqa: E402
 
-SCHEMA = 1
+SCHEMA = 2
 NEMWEB = "https://nemweb.com.au"
 FOLDER = "/Reports/Current/DispatchIS_Reports/"
 NEM_TZ = dt.timezone(dt.timedelta(hours=10))  # NEM time is AEST all year
@@ -52,7 +52,9 @@ USER_AGENT = "nem-limits-map/1.0 (personal map of NEM network limits; runs on Gi
 FILE_RE = re.compile(r'href="([^"]*?PUBLIC_DISPATCHIS_(\d{12})_(\d+)\.zip)"', re.I)
 MAX_DOWNLOADS = 80  # per run, newest first
 REGION_SHORT = {"NSW1": "NSW", "VIC1": "VIC", "SA1": "SA", "QLD1": "QLD", "TAS1": "TAS"}
-IC_NAMES = {k: v[0] for k, v in geo_table.INTERCONNECTORS.items()}
+# The links between SA, Victoria, Tasmania and NSW, in the order the page lists them.
+LINKS = ["V-SA", "V-S-MNSP1", "NSW1-SA1", "VIC1-NSW1", "T-V-MNSP1"]
+IC_NAMES = {k: v[0] for k, v in geo_table.INTERCONNECTORS.items() if k in LINKS}
 IC_ENDS = {k: (v[1], v[2]) for k, v in geo_table.INTERCONNECTORS.items()}
 
 
@@ -166,18 +168,29 @@ def read_interval(t, gens):
             continue
         at_e = e is not None and abs(f - e) < 0.5
         at_i = i is not None and abs(f - i) < 0.5
-        state = "pinned" if (at_e and at_i) else ("at limit" if (at_e or at_i) else "free")
         fr, to = IC_ENDS[icid]
         if f < 0:
             fr, to = to, fr
         e_by, i_by = r.get("EXPORTGENCONID", ""), r.get("IMPORTGENCONID", "")
-        if at_e and at_i:
-            held = f"{e_by} (both ways)" if e_by == i_by else f"{e_by} and {i_by}"
+        # Each direction's limit, and the constraint setting it, whether or not it binds.
+        # EXPORTLIMIT caps flow in the link's positive direction and IMPORTLIMIT the other
+        # way (it's usually negative). A cap below zero is a floor: the link must carry at
+        # least that much the opposite way.
+        pos = (e, e_by)
+        neg = (None if i is None else -i, i_by)
+        this_way, other_way = (pos, neg) if f >= 0 else (neg, pos)
+        at_cap, at_floor = (at_e, at_i) if f >= 0 else (at_i, at_e)
+        state = "held" if (at_cap and at_floor) else "at limit" if at_cap else "at minimum" if at_floor else "free"
+        if at_cap and at_floor:
+            held = f"{this_way[1]} (both ways)" if this_way[1] == other_way[1] else f"{this_way[1]} and {other_way[1]}"
         else:
-            held = e_by if at_e else (i_by if at_i else "")
+            held = this_way[1] if at_cap else (other_way[1] if at_floor else "")
         flows.append({"iv": iv, "ic": icid, "name": IC_NAMES[icid],
                       "dir": f"{REGION_SHORT[fr]} → {REGION_SHORT[to]}",
-                      "mw": int(round(abs(f))), "flow": round(f, 1), "state": state, "heldBy": held})
+                      "back": f"{REGION_SHORT[to]} → {REGION_SHORT[fr]}",
+                      "mw": int(round(abs(f))), "flow": round(f, 1), "state": state, "heldBy": held,
+                      "limit": None if this_way[0] is None else int(round(this_way[0])), "limitBy": this_way[1],
+                      "backLimit": None if other_way[0] is None else int(round(other_way[0])), "backBy": other_way[1]})
     lps = []
     for r in t.get(("DISPATCH", "LOCAL_PRICE"), []):
         adj = fl(r.get("LOCAL_PRICE_ADJUSTMENT"))
@@ -229,7 +242,7 @@ def static_data(gens):
     geo = [{"kind": r["kind"], "name": r["name"], "label": "", "coords": r["coords"]}
            for r in geo_table.table() if r["kind"] in ("land", "border")]
     for reg, label, lon, lat in (("SA1", "SA", 138.55, -32.75), ("VIC1", "VIC", 143.05, -36.95),
-                                 ("NSW1", "NSW", 144.6, -33.25)):
+                                 ("NSW1", "NSW", 144.6, -33.25), ("TAS1", "TAS", 146.00, -42.75)):
         geo.append({"kind": "region", "name": reg, "label": label, "coords": f"{lon:.2f},{lat:.2f}"})
     return {
         "stations": tables.station_rows(),
@@ -336,7 +349,8 @@ def main():
     live = {"intervals": [keep[iv]["interval"] for iv in ivs]}
     for name in ("flows", "binding", "localprices"):
         live[name] = [r for iv in ivs for r in keep[iv][name]]
-    seen = sorted({r["id"] for r in live["binding"]})
+    seen = sorted({r["id"] for r in live["binding"]} |
+                  {c for r in live["flows"] for c in (r.get("limitBy"), r.get("backBy")) if c})
     live["limits"] = [tables.limit_row(c) for c in seen]
     live["meta"] = {
         "schema": SCHEMA,

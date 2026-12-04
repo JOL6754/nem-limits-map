@@ -1,6 +1,6 @@
 # NEM network limits, live
 
-A phone-friendly map of the transmission limits AEMO's dispatch engine is running into in SA, Victoria and NSW. It updates from AEMO's 5-minute dispatch files.
+A phone-friendly map of the transmission limits AEMO's dispatch engine is running into in SA, Victoria, Tasmania and NSW, up to Sydney. It updates from AEMO's 5-minute dispatch files.
 
 Each update, a GitHub Actions job downloads the newest DispatchIS files from AEMO's NEMweb. It reads the regional prices, interconnector flows, binding constraints and local price adjustments, then republishes the page on GitHub Pages. Your phone just opens the page.
 
@@ -35,7 +35,8 @@ Nothing while the repository is public. GitHub doesn't charge for standard Actio
 
 - **Timing.** GitHub's timer can run late, or skip a run, when GitHub is busy. So the newest data may be 5–20 minutes old. The page shows the age of its newest data and checks for new data every minute while it's open.
 - **Keeping the timer on.** GitHub pauses timers in repositories with no activity for 60 days. The job makes an empty commit about once a month to prevent that. If GitHub pauses it anyway, open the Actions tab and choose **Enable workflow**.
-- **What's drawn.** About 70 lines, transformers and links between SA and Sydney are drawn, with HumeLink (being built) for reference. Substation positions are approximate and routes are schematic.
+- **What's drawn.** About 85 lines, transformers and links are drawn, from SA to Sydney and across Bass Strait to Hobart. Victoria's and Tasmania's main paths are drawn in outline. Substation positions are approximate and routes are schematic.
+- **Between regions.** For Heywood and Murraylink (SA–Victoria), Basslink (Victoria–Tasmania), VIC–NSW and EnergyConnect (SA–NSW), the page shows the flow, the limit each way and the constraint setting it. These are the export and import limits AEMO's dispatch engine reports for each interconnector, worked out with everything else held as dispatched. The table of binding limits is grouped the same way, then southern NSW to Sydney, within Victoria and central-west NSW.
 - **Descriptions.** 54 constraints have hand-written descriptions in `builder/tables.py`. Any other constraint is read from its name using AEMO's naming pattern. It's drawn only if its name contains a line number or transformer code that's on the map, and its description says it was read from the name. Names don't always follow the pattern, so treat those descriptions as a guide.
 - **Data.** Data comes from AEMO (NEMweb). This project isn't affiliated with AEMO.
 
