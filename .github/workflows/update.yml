@@ -2,7 +2,9 @@ name: Update the map
 
 on:
   schedule:
-    - cron: "*/5 * * * *"   # GitHub's shortest interval; set UPDATE_MINUTES to update less often
+    # Every 5 minutes, a couple of minutes after AEMO publishes each dispatch file and away from
+    # the busy start of the hour. Set UPDATE_MINUTES to update less often.
+    - cron: "2,7,12,17,22,27,32,37,42,47,52,57 * * * *"
   workflow_dispatch:        # "Run workflow" button in the Actions tab
   push:
     branches: [main]
