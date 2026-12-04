@@ -380,6 +380,10 @@ def main():
         "downloaded": len(missing) - failed,
         "failed": failed,
         "source": args.source.rstrip("/") + FOLDER,
+        # where the page's Update now button starts this workflow
+        "repo": os.environ.get("GITHUB_REPOSITORY", ""),
+        "workflow": os.environ.get("GITHUB_WORKFLOW_REF", "").split("@")[0].rsplit("/", 1)[-1] or "update.yml",
+        "ref": os.environ.get("GITHUB_REF_NAME", "") or "main",
     }
 
     out = args.out

@@ -31,7 +31,7 @@
   #dash-root .ln-map.dash-skeleton { background: var(--color-panel); }
   @media (max-width: 480px) { #dash-root { padding: 12px; } }
 </style>
-<script src="dash-lite.js?v=3"></script>
+<script src="dash-lite.js?v=4"></script>
 </head>
 <body>
 <div id="dash-root">
@@ -132,6 +132,12 @@
   .ln-explain ol, .ln-explain ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
   .ln-explain li { font-size: var(--cds-font-size-body); }
   .ln-details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+  .ln-update { display: flex; align-items: center; gap: var(--cds-gap-sm); flex-wrap: wrap; }
+  .ln-update .ln-chip { font-weight: var(--cds-font-weight-medium); }
+  .ln-update-msg { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ln-input { font: inherit; font-size: 16px; color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 8px; min-height: 32px; flex: 1 1 200px; min-width: 0; }
+  .ln-check { display: flex; align-items: center; gap: 8px; font-size: var(--cds-font-size-caption); }
+  .ln-details ol { padding-left: 18px; }
   .ln-details p, .ln-details li { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
   .ln-details ul { padding-left: 18px; }
   @container ln (max-width: 860px) {
@@ -151,7 +157,11 @@
   <h1 class="ln-title" id="title">Which lines are holding power back, live</h1>
   <p class="ln-sub" id="subtitle">The network limits AEMO's dispatch engine is running into, read from its 5-minute dispatch files and drawn on an approximate map of SA, Victoria, Tasmania and NSW. Times are NEM time (AEST, UTC+10).</p>
   <p class="ln-status" id="status">Newest data: <b data-draw="s-latest">—</b> NEM time (<span data-draw="s-adl">—</span> in Adelaide), <span data-draw="s-ago">—</span>. The page checks for new data every minute while it's open.</p>
-  <p class="ln-warn" id="stale-note" hidden>No new data for over half an hour. GitHub's timer may be running late or paused; see the notes at the bottom of the page.</p>
+  <div class="ln-update" id="update" hidden>
+    <button class="ln-chip" type="button" data-update>Update now</button>
+    <span class="ln-update-msg" data-update-msg aria-live="polite"></span>
+  </div>
+  <p class="ln-warn" id="stale-note" hidden>No new data for over half an hour. GitHub's timer may be running late or paused: tap Update now to fetch the latest.</p>
   <p class="ln-warn" id="load-note" hidden>The data didn't load. Check your connection, then tap "Check for new data".</p>
 
   <p class="ln-take" id="takeaway">
@@ -236,6 +246,25 @@
     </ul>
   </div>
 
+  <details class="ln-details" id="one-tap">
+    <summary>One-tap updates</summary>
+    <p>Without a token, Update now opens GitHub, where you tap Run workflow. To update with one tap instead, and to keep the page updating every 5 minutes while it's open, save a GitHub token here. It's kept in this browser on this device and is only ever sent to GitHub.</p>
+    <ol>
+      <li>On GitHub, go to Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.</li>
+      <li>Under Repository access, choose Only select repositories and pick <b data-repo-name>this map's repository</b>.</li>
+      <li>Under Permissions, set Actions to Read and write. Pick an expiry date, generate the token and copy it.</li>
+      <li>Paste it below and tap Save.</li>
+    </ol>
+    <div class="ln-row">
+      <input class="ln-input" type="password" id="token-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub token">
+      <button class="ln-chip" type="button" data-token-save>Save</button>
+      <button class="ln-chip" type="button" data-token-remove>Remove</button>
+    </div>
+    <label class="ln-check"><input type="checkbox" id="auto-update" checked> Keep updating every 5 minutes while this page is open</label>
+    <p data-token-status aria-live="polite">No token saved on this device.</p>
+    <p>On an iPhone, the home-screen icon and Safari keep separate settings, so save the token wherever you open the page.</p>
+  </details>
+
   <details class="ln-details" id="notes">
     <summary>Sources, method and limits</summary>
     <p>A GitHub Actions job downloads AEMO's newest DispatchIS files from NEMweb (Reports/Current/DispatchIS_Reports), reads the regional prices, interconnector flows, binding constraint equations and local price adjustments, and republishes this page. Data: AEMO. This page isn't affiliated with AEMO.</p>
@@ -248,7 +277,7 @@
       <li>Amber lines: each dispatch file lists about 1,000 constraint equations with the values of both sides, not just the binding ones. A line is amber when an equation watching it is within 50 of binding. AEMO writes thermal limits as generator and interconnector terms ≤ rating − line flow + the current value of those terms, so the gap is in each equation's own units (roughly MW of the terms it covers), not a share of the line's rating. In about five hours of dispatch files from 3–4 December, limits this close went on to bind within half an hour about 6 times in 10, against about 1 in 10 for those 100–300 away.</li>
       <li>AEMO publishes measured flows and ratings for many individual lines, but only in its monthly archive, so they can't be shown live.</li>
       <li>FCAS requirements and limits worth under $1/MWh are left out of the binding-limits table, though an FCAS requirement can still be what sets a link's limit.</li>
-      <li>GitHub's timer is set to every 5 minutes, but it can run late or skip runs when GitHub is busy, so the newest data can be 5–20 minutes old. GitHub pauses timers in repositories with no activity for 60 days; the job makes an empty commit once a month to prevent that.</li>
+      <li>GitHub's timer is set to every 5 minutes, but it can run late or skip runs when GitHub is busy, and new repositories can go hours between timed runs. Update now starts a run straight away; with a token saved under One-tap updates, the page also starts one every 5 minutes while it's open. GitHub pauses timers in repositories with no activity for 60 days; the job makes an empty commit once a month to prevent that.</li>
     </ul>
   </details>
 </div>
@@ -1107,6 +1136,151 @@
         const keep = made.selected && items.find((it) => it.e.id === made.selected);
         if (keep) select(made, keep); else select(made, null);
       },
+    });
+  })();
+</script>
+
+<script>
+  // Update now: starts the GitHub workflow that rebuilds the data. With a token saved on this
+  // device it's one tap (and, if chosen, automatic while the page is open); without one it opens
+  // the workflow's page on GitHub.
+  (function () {
+    const KEY_TOKEN = 'nemlm.token', KEY_AUTO = 'nemlm.auto', KEY_LAST = 'nemlm.lastUpdate';
+    const store = {
+      get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+      set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+    };
+    function repoInfo() {
+      const m = window.lnMeta() || {};
+      if (m.repo) return { repo: m.repo, workflow: m.workflow || 'update.yml', ref: m.ref || 'main' };
+      // on GitHub Pages the address is owner.github.io/repository/
+      const host = location.hostname.match(/^([^.]+)\.github\.io$/i);
+      const seg = location.pathname.split('/').filter(Boolean)[0];
+      return host && seg ? { repo: host[1] + '/' + seg, workflow: 'update.yml', ref: 'main' } : null;
+    }
+    const api = (info, tail) => 'https://api.github.com/repos/' + info.repo + '/actions/workflows/' + encodeURIComponent(info.workflow) + tail;
+    const headers = (token) => ({ Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token, 'X-GitHub-Api-Version': '2022-11-28' });
+    function say(text) { document.querySelectorAll('[data-update-msg]').forEach((el) => { el.textContent = text; }); }
+    function sayStatus(text) { document.querySelectorAll('[data-token-status]').forEach((el) => { el.textContent = text; }); }
+
+    // after starting an update, look for the new data more often than once a minute
+    let watching = null;
+    function watchForNewData(before) {
+      clearInterval(watching);
+      const started = Date.now();
+      watching = setInterval(() => {
+        const m = window.lnMeta();
+        if (m && m.updated !== before) {
+          clearInterval(watching);
+          say('Updated.');
+          setTimeout(() => say(''), 10000);
+        } else if (Date.now() - started > 6 * 60000) {
+          clearInterval(watching);
+          say('No new data yet. GitHub may be busy; it should arrive in a few minutes.');
+        } else {
+          dash.checkNow();
+        }
+      }, 20000);
+    }
+
+    let busy = false;
+    async function update(auto) {
+      const info = repoInfo();
+      if (!info || busy) return;
+      const token = store.get(KEY_TOKEN);
+      if (!token) {
+        if (auto) return;
+        window.open('https://github.com/' + info.repo + '/actions/workflows/' + info.workflow, '_blank', 'noopener');
+        say('On GitHub, tap Run workflow, then the green Run workflow button. New data shows here about 2 minutes later. For one tap, see One-tap updates below.');
+        return;
+      }
+      busy = true;
+      store.set(KEY_LAST, String(Date.now()));
+      const before = (window.lnMeta() || {}).updated;
+      if (!auto) say('Starting an update…');
+      try {
+        const res = await fetch(api(info, '/dispatches'), {
+          method: 'POST',
+          headers: Object.assign({ 'Content-Type': 'application/json' }, headers(token)),
+          body: JSON.stringify({ ref: info.ref }),
+        });
+        if (res.status === 204) {
+          say((auto ? 'Updating automatically' : 'Update started') + ': new data in about 2 minutes.');
+          watchForNewData(before);
+        } else if (res.status === 401) {
+          say('GitHub didn’t accept the saved token; it may have expired. Save a new one under One-tap updates.');
+        } else if (res.status === 403 || res.status === 404) {
+          say('The saved token can’t start updates. It needs this repository, with Actions set to Read and write.');
+        } else {
+          say('GitHub couldn’t start the update (error ' + res.status + '). Try again in a minute.');
+        }
+      } catch (e) {
+        say('Couldn’t reach GitHub. Check your connection and try again.');
+      } finally {
+        busy = false;
+      }
+    }
+
+    // automatic updates while the page is open: only once AEMO should have a newer file
+    // (the newest interval is stamped with its end time) and at most every 4 minutes per device
+    function autoTick() {
+      if (document.hidden || !store.get(KEY_TOKEN) || store.get(KEY_AUTO) === 'off') return;
+      const m = window.lnMeta();
+      const ago = m ? window.lnMinutesAgo(m.latest) : null;
+      const last = Number(store.get(KEY_LAST) || 0);
+      if (ago !== null && ago >= 1.5 && Date.now() - last > 4 * 60000) update(true);
+    }
+    setInterval(autoTick, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(autoTick, 3000); });
+
+    function showSettings() {
+      const has = !!store.get(KEY_TOKEN);
+      sayStatus(has ? 'A token is saved on this device. Update now works with one tap.' : 'No token saved on this device.');
+      document.querySelectorAll('#auto-update').forEach((c) => { c.checked = store.get(KEY_AUTO) !== 'off'; });
+    }
+    document.querySelectorAll('[data-update]').forEach((b) => b.addEventListener('click', () => update(false)));
+    document.querySelectorAll('#auto-update').forEach((c) => c.addEventListener('change', () => {
+      store.set(KEY_AUTO, c.checked ? null : 'off');
+      if (c.checked) setTimeout(autoTick, 500);
+    }));
+    document.querySelectorAll('[data-token-remove]').forEach((b) => b.addEventListener('click', () => {
+      store.set(KEY_TOKEN, null);
+      showSettings();
+    }));
+    document.querySelectorAll('[data-token-save]').forEach((b) => b.addEventListener('click', async () => {
+      const input = document.getElementById('token-input');
+      const token = (input.value || '').trim();
+      const info = repoInfo();
+      if (!token) { sayStatus('Paste a token first.'); return; }
+      if (!info) { sayStatus('This copy of the page doesn’t know its GitHub repository.'); return; }
+      b.disabled = true;
+      sayStatus('Checking the token with GitHub…');
+      try {
+        const res = await fetch(api(info, ''), { headers: headers(token) });
+        if (res.ok) {
+          if (!store.set(KEY_TOKEN, token)) { sayStatus('This browser wouldn’t store the token (private browsing?).'); return; }
+          input.value = '';
+          showSettings();
+          sayStatus('Saved. The Update now button will start updates with one tap.');
+          setTimeout(autoTick, 500);
+        } else if (res.status === 401) {
+          sayStatus('GitHub didn’t accept that token. Check it was copied in full.');
+        } else {
+          sayStatus('That token can’t see this repository’s workflows (error ' + res.status + '). Check it covers the repository, with Actions set to Read and write.');
+        }
+      } catch (e) {
+        sayStatus('Couldn’t reach GitHub to check the token. Try again.');
+      } finally {
+        b.disabled = false;
+      }
+    }));
+    let first = true;
+    dash.onData(() => {
+      const info = repoInfo();
+      document.querySelectorAll('#update').forEach((el) => { el.hidden = !info; });
+      document.querySelectorAll('#one-tap').forEach((el) => { el.hidden = !info; });
+      if (info) document.querySelectorAll('[data-repo-name]').forEach((el) => { el.textContent = info.repo.split('/')[1]; });
+      if (first && window.lnMeta()) { first = false; showSettings(); setTimeout(autoTick, 2000); }
     });
   })();
 </script>

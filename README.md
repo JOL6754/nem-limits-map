@@ -33,7 +33,8 @@ Nothing while the repository is public. GitHub doesn't charge for standard Actio
 
 ## Good to know
 
-- **Timing.** GitHub's timer can run late, or skip a run, when GitHub is busy. So the newest data may be 5–20 minutes old. The page shows the age of its newest data and checks for new data every minute while it's open.
+- **Timing.** GitHub's timer can run late, or skip a run, when GitHub is busy, and new repositories can go hours between timed runs. The page shows the age of its newest data and checks for new data every minute while it's open.
+- **Update now.** The button on the page starts the workflow straight away. Without a token it opens the workflow's page on GitHub, where you tap Run workflow. With a fine-grained token saved under One-tap updates (only this repository, Actions: Read and write), it's one tap, and the page can also start an update every 5 minutes while it's open. The token is kept in that browser's storage on that device and is only sent to GitHub.
 - **Keeping the timer on.** GitHub pauses timers in repositories with no activity for 60 days. The job makes an empty commit about once a month to prevent that. If GitHub pauses it anyway, open the Actions tab and choose **Enable workflow**.
 - **What's drawn.** About 85 lines, transformers and links are drawn, from SA to Sydney and across Bass Strait to Hobart. Victoria's and Tasmania's main paths are drawn in outline. Substation positions are approximate and routes are schematic.
 - **Between regions.** For Heywood and Murraylink (SA–Victoria), Basslink (Victoria–Tasmania), VIC–NSW and EnergyConnect (SA–NSW), the page shows the flow, the limit each way and the constraint setting it. These are the export and import limits AEMO's dispatch engine reports for each interconnector, worked out with everything else held as dispatched. The table of binding limits is grouped the same way, then southern NSW to Sydney, within Victoria and central-west NSW.
