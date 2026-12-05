@@ -1,4 +1,4 @@
-"""Temporary probe: print the structure of AEMO's unit SCADA and next-day dispatch files."""
+"""Temporary probe 2: daily prices file layout, connection points of unknown units, curtailment check."""
 import collections
 import csv
 import io
@@ -8,6 +8,7 @@ import urllib.request
 import zipfile
 
 BASE = "https://nemweb.com.au"
+UNKNOWN = {"BLUEGB1", "CABESSA1", "HREPSF1", "LCWF1", "MVSES1", "WEBESS1", "WINNSF1", "UWF1", "GPWFWST2", "PLBESS1"}
 
 
 def get(url):
@@ -26,86 +27,62 @@ def listing(folder, pattern):
     return re.findall(r'href="([^"]*?' + pattern + r')"', html, re.I)
 
 
-def csv_texts(data):
-    """Yield CSV texts in a zip, following nested zips."""
+def members(data):
     z = zipfile.ZipFile(io.BytesIO(data))
     for n in z.namelist():
         raw = z.read(n)
         if n.lower().endswith(".zip"):
-            yield from csv_texts(raw)
+            yield from members(raw)
         else:
-            print(f"  member {n}: {len(raw):,} bytes")
-            yield raw.decode("latin-1")
+            yield n, raw.decode("latin-1")
 
-
-def summarise(text, keep):
-    heads, counts, samples = {}, collections.Counter(), collections.defaultdict(list)
-    for r in csv.reader(io.StringIO(text)):
-        if not r:
-            continue
-        if r[0] == "I":
-            heads[(r[1], r[2])] = r
-        elif r[0] == "D":
-            key = (r[1], r[2])
-            counts[key] += 1
-            if keep(key, r, heads.get(key)):
-                samples[key].append(r)
-    return heads, counts, samples
-
-
-print("=== Dispatch_SCADA")
-files = listing("/Reports/Current/Dispatch_SCADA/", r"PUBLIC_DISPATCHSCADA_\d{12}_\d+\.zip")
-print(len(files), "files; newest", files[-1])
-heads, counts, samples = summarise(next(csv_texts(get(BASE + files[-1]))), lambda k, r, h: True)
-for k, h in heads.items():
-    print("  header", ",".join(h[:12]), "| rows", counts[k])
-rows = samples[("DISPATCH", "UNIT_SCADA")]
-h = heads[("DISPATCH", "UNIT_SCADA")]
-iduid, ival = h.index("DUID"), h.index("SCADAVALUE")
-print("  sample", rows[:3])
-print("  DUIDS " + " ".join(f"{r[iduid]}={float(r[ival]):.0f}" for r in sorted(rows, key=lambda r: r[iduid])))
 
 print("=== Public_Prices")
 pf = listing("/Reports/Current/Public_Prices/", r"PUBLIC_PRICES_\d{12}_\d+\.zip")
-print(len(pf), "files; newest", pf[-1:] if pf else None)
+data = get(BASE + pf[-1])
+print(pf[-1], len(data), "bytes")
+for n, text in members(data):
+    print(" member", n, len(text))
+    heads, counts, first = {}, collections.Counter(), {}
+    for r in csv.reader(io.StringIO(text)):
+        if r and r[0] == "I":
+            heads[(r[1], r[2])] = r
+        elif r and r[0] == "D":
+            counts[(r[1], r[2])] += 1
+            first.setdefault((r[1], r[2]), r)
+    for k, h in heads.items():
+        print(f"  table {k} rows {counts[k]} cols {','.join(h[4:20])}")
+        print("   first", first.get(k, [])[:14])
 
 print("=== Next_Day_Dispatch")
 files = listing("/Reports/Current/Next_Day_Dispatch/", r"PUBLIC_NEXT_DAY_DISPATCH_\d{8}_\d+\.zip")
-print(len(files), "files; newest", files[-1])
 data = get(BASE + files[-1])
-print("  zip bytes", len(data))
-WANT = {"DARLSF1", "BANGOWF1", "STOCKYD1", "AVLSF1", "SNOWNTH1", "LKBONNY2", "MUSSELR1"}
-
-
-def keep(key, r, h):
-    if not h:
-        return False
-    if key[1] in ("UNIT_SOLUTION",) and "DUID" in h:
-        t = r[h.index("SETTLEMENTDATE")]
-        return r[h.index("DUID")] in WANT and (t.endswith("12:00:00") or t.endswith("12:05:00"))
-    return len([1]) and len(r) > 0 and key[1] not in ("UNIT_SOLUTION",) and r[h.index("SETTLEMENTDATE")].endswith("12:00:00") if "SETTLEMENTDATE" in h else False
-
-
-for text in csv_texts(data):
-    heads, counts, samples = summarise(text, keep)
-    for k, h in heads.items():
-        print(f"  table {k[0]},{k[1]} v{h[3]} rows {counts[k]:,}")
-        print("    cols", ",".join(h[4:]))
-        for r in samples[k][:6]:
-            d = dict(zip(h, r))
-            show = {c: d[c] for c in ("SETTLEMENTDATE", "DUID", "REGIONID", "INTERVENTION", "TOTALCLEARED", "AVAILABILITY", "UIGF",
-                                     "SEMIDISPATCHCAP", "INITIALMW", "RRP", "LOCAL_PRICE_ADJUSTMENT", "DISPATCHMODE") if c in d}
-            print("    row", show)
-    # semi-scheduled curtailment at 12:00 across all units, by region prefix of nothing (just totals)
-    if ("DISPATCH", "UNIT_SOLUTION") in heads:
-        h = heads[("DISPATCH", "UNIT_SOLUTION")]
-        tot = collections.Counter()
-        for r in csv.reader(io.StringIO(text)):
-            if r[:3] == ["D", "DISPATCH", "UNIT_SOLUTION"] and r[h.index("SETTLEMENTDATE")].endswith("12:00:00") and r[h.index("INTERVENTION")] == "0":
-                u = r[h.index("UIGF")] if "UIGF" in h else ""
-                if u not in ("", None):
-                    tot["uigf"] += float(u)
-                    tot["cleared"] += float(r[h.index("TOTALCLEARED")])
-                    tot["capped"] += int(float(r[h.index("SEMIDISPATCHCAP")] or 0))
-                    tot["units"] += 1
-        print("  12:00 semi-scheduled totals (NEM):", dict(tot))
+tni = {}
+region_of = {}
+uigf_units = collections.Counter()
+by_region = collections.defaultdict(lambda: collections.Counter())
+for n, text in members(data):
+    h = None
+    for r in csv.reader(io.StringIO(text)):
+        if r[:3] == ["I", "DISPATCH", "UNIT_SOLUTION"]:
+            h = {c: i for i, c in enumerate(r)}
+        elif h and r[:3] == ["D", "DISPATCH", "UNIT_SOLUTION"] and r[h["INTERVENTION"]] == "0":
+            duid, cp = r[h["DUID"]], r[h["CONNECTIONPOINTID"]]
+            tni[duid] = cp
+            u = r[h["UIGF"]]
+            if u not in ("",):
+                uigf = float(u)
+                if uigf > 0:
+                    uigf_units[duid] += 1
+                if r[h["SETTLEMENTDATE"]].endswith("12:00:00") and uigf > 0:
+                    cleared = float(r[h["TOTALCLEARED"]])
+                    cap = r[h["SEMIDISPATCHCAP"]] in ("1", "1.0")
+                    reg = cp[:1]
+                    by_region[reg]["uigf"] += uigf
+                    by_region[reg]["cleared"] += cleared
+                    by_region[reg]["curtailed_capped"] += max(0.0, uigf - cleared) if cap else 0.0
+                    by_region[reg]["units"] += 1
+print("connection points of unknown units:", {d: tni.get(d) for d in sorted(UNKNOWN)})
+print("units with UIGF > 0 at some point:", len(uigf_units))
+print("12:00 semi-scheduled by region letter:", {k: {a: round(b) for a, b in v.items()} for k, v in by_region.items()})
+print("TNI sample:", list(tni.items())[:12])
