@@ -1,0 +1,360 @@
+duid,name,region,tech,cap,lat,lon,located
+ADPBA1,Adelaide Desalination,SA,battery,8,-35.097,138.484,Open Electricity
+ADPPV1,Adelaide Desalination,SA,solar,25,-35.097,138.484,Open Electricity
+AGLHAL,Hallett,SA,gas,217,-33.35,138.752,Open Electricity
+AGLSOM,Somerton,VIC,gas,170,-37.632,144.953,Open Electricity
+ANGAST1,Angaston,SA,gas,50,-34.503,139.025,Open Electricity
+ARWF1,Ararat,VIC,wind,242,-37.239,143.079,Open Electricity
+AVLSF1,Avonlie,NSW,solar,254,-34.914,146.591,Open Electricity
+BALB1,Ballarat,VIC,battery,30,-37.568,143.92,Open Electricity
+BALDHWF1,Bald Hills,VIC,wind,107,-38.747,145.949,Open Electricity
+BANGOWF1,Bango,NSW,wind,159,-34.767,148.921,Open Electricity
+BANGOWF2,Bango,NSW,wind,85,-34.767,148.921,Open Electricity
+BANN1,Bannerton,VIC,solar,100,-34.687,142.779,Open Electricity
+BARKIPS1,Barker Inlet,SA,gas,211,-34.804,138.524,Open Electricity
+BASTYAN,Bastyan,TAS,hydro,80,-41.736,145.532,Open Electricity
+BBTHREE1,Bell Bay Three,TAS,gas,35,-41.14,146.905,Open Electricity
+BBTHREE2,Bell Bay Three,TAS,gas,35,-41.14,146.905,Open Electricity
+BBTHREE3,Bell Bay Three,TAS,gas,35,-41.14,146.905,Open Electricity
+BDL01,Bairnsdale,VIC,gas,46,-37.843,147.564,Open Electricity
+BDL02,Bairnsdale,VIC,gas,46,-37.843,147.564,Open Electricity
+BERYLSF1,Beryl,NSW,solar,98,-32.356,149.471,Open Electricity
+BHB1,Broken Hill Battery,NSW,battery,66,-31.986,141.423,Open Electricity
+BLOWERNG,Blowering,NSW,hydro,80,-35.399,148.246,Open Electricity
+BLUFF1,The Bluff,SA,wind,52,-33.384,138.795,Open Electricity
+BLYTHB1,Blyth,SA,battery,281,-33.848,138.403,Open Electricity
+BNGSF1,Bungala One,SA,solar,135,-32.416,137.841,Open Electricity
+BNGSF2,Bungala Two,SA,solar,135,-32.416,137.841,Open Electricity
+BOCORWF1,Boco Rock,NSW,wind,113,-36.594,149.102,Open Electricity
+BODWF1,Bodangora,NSW,wind,113,-32.415,149.1,Open Electricity
+BOLIVPS1,Bolivar,SA,gas,128,-34.777,138.583,Open Electricity
+BOMENSF1,Bomen,NSW,solar,121,-35.047,147.443,Open Electricity
+BOWWBA1,Bolivar,SA,battery,3,-34.772,138.579,Open Electricity
+BOWWPV1,Bolivar,SA,solar,8,-34.772,138.579,Open Electricity
+BROKENH1,Broken Hill,NSW,solar,53,-31.988,141.392,Open Electricity
+BRYB1WF1,Berrybank,VIC,wind,181,-37.886,143.453,Open Electricity
+BRYB2WF2,Berrybank,VIC,wind,109,-37.886,143.453,Open Electricity
+BULBES1,Bulgana Green Power Hub,VIC,battery,24,-37.038,142.983,Open Electricity
+BULGANA1,Bulgana Green Power Hub,VIC,wind,204,-37.038,142.983,Open Electricity
+BUNGAMB1,Bungama,SA,battery,217,-33.191,138.087,Open Electricity
+BUTLERSG,Butlers Gorge,TAS,hydro,14,-42.267,146.262,Open Electricity
+BW01,Bayswater,NSW,coal,660,-32.395,150.949,Open Electricity
+BW02,Bayswater,NSW,coal,660,-32.395,150.949,Open Electricity
+BW03,Bayswater,NSW,coal,660,-32.395,150.949,Open Electricity
+BW04,Bayswater,NSW,coal,660,-32.395,150.949,Open Electricity
+BWTR1,Broadwater,NSW,bioenergy,38,-29.016,153.446,Open Electricity
+CABESSA1,Calala,NSW,battery,150,-31.145,150.965,approximate
+CAPBES1,Capital,NSW,battery,125,-35.338,149.216,Open Electricity
+CAPTL_WF,Capital,NSW,wind,140,-35.137,149.503,Open Electricity
+CATHROCK,Cathedral Rocks,SA,wind,66,-34.855,135.583,Open Electricity
+CBWWBA1,Christies Beach,SA,battery,2,-35.126,138.471,Open Electricity
+CETHANA,Cethana,TAS,hydro,85,-41.481,146.135,Open Electricity
+CG1,Colongra,NSW,gas,181,-33.21,151.545,Open Electricity
+CG2,Colongra,NSW,gas,181,-33.21,151.545,Open Electricity
+CG3,Colongra,NSW,gas,181,-33.21,151.545,Open Electricity
+CG4,Colongra,NSW,gas,181,-33.21,151.545,Open Electricity
+CGBESS01,Clements Gap,SA,battery,90,-33.507,138.116,Open Electricity
+CHALLHWF,Challicum Hills,VIC,wind,52,-37.388,143.11,Open Electricity
+CHYTWF1,Cherry Tree,VIC,wind,58,-37.102,145.266,Open Electricity
+CLEMGPWF,Clements Gap,SA,wind,57,-33.507,138.116,Open Electricity
+CLOVER,Clover,VIC,hydro,38,-36.785,147.22,Open Electricity
+CLUNY,Cluny,TAS,hydro,19,-42.506,146.681,Open Electricity
+CNUNDAWF,Canunda,SA,wind,46,-37.692,140.355,Open Electricity
+COHUNSF1,Cohuna,VIC,solar,31,-35.887,144.217,Open Electricity
+COLEASF1,Coleambally,NSW,solar,180,-34.762,145.929,Open Electricity
+COLWF01,Collector,NSW,wind,226,-34.862,149.388,Open Electricity
+CONDONG1,Condong,NSW,bioenergy,30,-28.315,153.434,Open Electricity
+CROOKWF2,Crookwell 2,NSW,wind,96,-34.557,149.61,Open Electricity
+CROOKWF3,Crookwell 3,NSW,wind,57,-34.517,149.543,Open Electricity
+CROWLWF1,Crowlands,VIC,wind,80,-36.976,143.098,Open Electricity
+CRURWF1,Crudine Ridge,NSW,wind,141,-32.865,149.813,Open Electricity
+CRWARP1,Carwarp,VIC,solar,186,-34.4,142.173,Open Electricity
+CRWASF1,Corowa,NSW,solar,36,-35.979,146.359,Open Electricity
+CTHLWF1,Cattle Hill,TAS,wind,148,-42.15,146.724,Open Electricity
+CULLRGWF,Cullerin Range,NSW,wind,30,-34.809,149.399,Open Electricity
+CUSF1,Culcairn,NSW,solar,466,-35.703,146.964,Open Electricity
+DALNTH1,Dalrymple North,SA,battery,30,-34.934,137.744,Open Electricity
+DARLSF1,Darlington Point,NSW,solar,324,-34.649,146.061,Open Electricity
+DARTM1,Dartmouth,VIC,hydro,185,-36.556,147.52,Open Electricity
+DEVILS_G,Devils Gate,TAS,hydro,60,-41.351,146.263,Open Electricity
+DIAPURWF1,Diapur 2,VIC,wind,8,-36.343,141.435,Open Electricity
+DPNTB1,Darlington Point,NSW,battery,25,-34.647,146.035,Open Electricity
+DRYCGT1,Dry Creek,SA,gas,52,-34.848,138.582,Open Electricity
+DRYCGT2,Dry Creek,SA,gas,52,-34.848,138.582,Open Electricity
+DRYCGT3,Dry Creek,SA,gas,52,-34.848,138.582,Open Electricity
+DUNDWF1,Dundonnell,VIC,wind,168,-37.866,142.952,Open Electricity
+DUNDWF2,Dundonnell,VIC,wind,46,-37.866,142.952,Open Electricity
+DUNDWF3,Dundonnell,VIC,wind,121,-37.866,142.952,Open Electricity
+EILDON1,Eildon,VIC,hydro,60,-37.222,145.921,Open Electricity
+EILDON2,Eildon,VIC,hydro,60,-37.222,145.921,Open Electricity
+ELAINWF1,Elaine,VIC,wind,84,-37.628,144.025,Open Electricity
+ER01,Eraring,NSW,coal,720,-33.061,151.52,Open Electricity
+ER02,Eraring,NSW,coal,720,-33.061,151.52,Open Electricity
+ER03,Eraring,NSW,coal,720,-33.061,151.52,Open Electricity
+ER04,Eraring,NSW,coal,720,-33.061,151.52,Open Electricity
+ERB01,Eraring,NSW,battery,615,-33.061,151.52,Open Electricity
+ERB02,Eraring 2,NSW,battery,240,-33.067,151.515,Open Electricity
+ERGT01,Eraring,NSW,gas,42,-33.062,151.517,Open Electricity
+FINLYSF1,Finley,NSW,solar,162,-35.649,145.506,Open Electricity
+FISHER,Fisher,TAS,hydro,43,-41.673,146.269,Open Electricity
+FLYCRKWF,Flyers Creek,NSW,wind,145,-33.518,149.053,Open Electricity
+GANNB1,Gannawarra,VIC,battery,30,-35.735,143.78,Open Electricity
+GANNSF1,Gannawarra,VIC,solar,55,-35.729,143.783,Open Electricity
+GB01,Broken Hill,NSW,gas,50,-31.986,141.421,Open Electricity
+GESF1,Glenellen,NSW,solar,264,-35.93,146.909,Open Electricity
+GIRGSF,Girgarre,VIC,solar,93,-36.424,144.947,Open Electricity
+GLENSF1,Glenrowan,VIC,solar,126,-36.491,146.159,Open Electricity
+GLRWNSF1,Glenrowan West,VIC,solar,132,-36.491,146.157,Open Electricity
+GNNDHSF1,Gunnedah,NSW,solar,144,-30.937,150.344,Open Electricity
+GOESF1,Goorambat East,VIC,solar,349,-36.434,145.923,Open Electricity
+GOONSF1,Goonumbla,NSW,solar,85,-33.109,148.093,Open Electricity
+GORDON,Gordon,TAS,hydro,432,-42.741,145.983,Open Electricity
+GPWFEST1,Golden Plains East,VIC,wind,248,-37.957,143.77,Open Electricity
+GPWFEST2,Golden Plains East,VIC,wind,260,-37.957,143.77,Open Electricity
+GPWFEST3,Golden Plains East,VIC,wind,248,-37.957,143.77,Open Electricity
+GPWFWST1,Golden Plains West,VIC,wind,266,-37.897,143.648,Open Electricity
+GPWFWST2,Golden Plains West,VIC,wind,310,-37.897,143.648,approximate
+GRANWF1,Granville Harbour,TAS,wind,110,-41.778,145.066,Open Electricity
+GRIFSF1,Griffith,NSW,solar,27,-34.318,146.121,Open Electricity
+GSWF1A,Goyder South,SA,wind,209,-33.778,138.972,Open Electricity
+GSWF1B1,Goyder South,SA,wind,203,-33.778,138.972,Open Electricity
+GULLRSF1,Gullen Range,NSW,solar,10,-34.615,149.458,Open Electricity
+GULLRWF1,Gullen Range,NSW,wind,165,-34.615,149.458,Open Electricity
+GULLRWF2,Biala,NSW,wind,110,-34.584,149.347,Open Electricity
+GUNNING1,Gunning,NSW,wind,46,-34.692,149.373,Open Electricity
+GUTHEGA,Guthega,NSW,hydro,60,-36.35,148.414,Open Electricity
+HALLWF1,Hallett 1,SA,wind,95,-33.349,138.751,Open Electricity
+HALLWF2,Hallett 2,SA,wind,71,-33.551,138.864,Open Electricity
+HBESS1,Hazelwood BESS,VIC,battery,200,-38.268,146.39,Open Electricity
+HD1WF1,Hawkesdale,VIC,wind,95,-38.148,142.361,Open Electricity
+HDWF1,Hornsdale,SA,wind,102,-33.072,138.557,Open Electricity
+HDWF2,Hornsdale 2,SA,wind,102,-33.06,138.538,Open Electricity
+HDWF3,Hornsdale 3,SA,wind,112,-33.06,138.538,Open Electricity
+HEZ1,Hunter Economic Zone,NSW,gas,28,-32.835,151.451,Open Electricity
+HILLSTN1,Hillston Sun,NSW,solar,110,-33.532,145.522,Open Electricity
+HPR1,Hornsdale Power Reserve,SA,battery,150,-33.086,138.519,Open Electricity
+HREPSF1,Horsham Renewable Energy Park,VIC,solar,119,-36.717,142.26,approximate
+HUMENSW,Hume,NSW,hydro,29,-36.107,147.033,Open Electricity
+HUMEV,Hume,VIC,hydro,29,-36.107,147.033,Open Electricity
+HUNTER1,Hunter,NSW,gas,375,-32.836,151.451,Open Electricity
+HUNTER2,Hunter,NSW,gas,375,-32.836,151.451,Open Electricity
+HVWWBA1,Happy Valley,SA,battery,5,-35.056,138.565,Open Electricity
+HVWWPV1,Happy Valley,SA,solar,11,-35.056,138.565,Open Electricity
+JBUTTERS,John Butters,TAS,hydro,144,-42.155,145.535,Open Electricity
+JEMALNG1,Jemalong,NSW,solar,55,-33.409,147.655,Open Electricity
+JLA01,Jeeralang A,VIC,gas,51,-38.275,146.426,Open Electricity
+JLA02,Jeeralang A,VIC,gas,51,-38.275,146.426,Open Electricity
+JLA03,Jeeralang A,VIC,gas,51,-38.275,146.426,Open Electricity
+JLA04,Jeeralang A,VIC,gas,51,-38.275,146.426,Open Electricity
+JLB01,Jeeralang B,VIC,gas,76,-38.275,146.426,Open Electricity
+JLB02,Jeeralang B,VIC,gas,76,-38.275,146.426,Open Electricity
+JLB03,Jeeralang B,VIC,gas,76,-38.275,146.426,Open Electricity
+JUNEESF1,Junee,NSW,solar,36,-34.815,147.572,Open Electricity
+KARSF1,Karadoc,VIC,solar,104,-34.412,142.25,Open Electricity
+KERNGSP1,Kerang,VIC,solar,37,-35.78,143.941,Open Electricity
+KESSB1,Koorangie,VIC,battery,185,-35.726,143.752,Open Electricity
+KIAMSF1,Kiamal,VIC,solar,239,-35.022,142.298,Open Electricity
+KIATAWF1,Kiata,VIC,wind,31,-36.397,141.747,Open Electricity
+LADBROK1,Ladbroke Grove,SA,gas,40,-37.456,140.782,Open Electricity
+LADBROK2,Ladbroke Grove,SA,gas,40,-37.456,140.782,Open Electricity
+LANCSF1,Lancaster,VIC,solar,94,-36.29,145.142,Open Electricity
+LBB1,Lake Bonney,SA,battery,25,-37.739,140.387,Open Electricity
+LDBESS1,Liddell,NSW,battery,755,-32.376,150.979,Open Electricity
+LEM_WIL,Lemonthyme / Wilmot,TAS,hydro,82,-41.604,146.139,Open Electricity
+LGAPBS1,Lincoln Gap,SA,battery,11,-32.565,137.557,Open Electricity
+LGAPWF1,Lincoln Gap,SA,wind,126,-32.565,137.557,Open Electricity
+LGAPWF2,Lincoln Gap,SA,wind,86,-32.565,137.557,Open Electricity
+LIMBESS1,Limondale,NSW,battery,141,-34.769,143.559,Open Electricity
+LIMOSF11,Limondale,NSW,solar,275,-34.772,143.5,Open Electricity
+LIMOSF21,Limondale 2,NSW,solar,38,-34.772,143.5,Open Electricity
+LI_WY_CA,Catagunya / Liapootah / Wayatinah,TAS,hydro,174,-42.376,146.51,Open Electricity
+LKBONNY1,Lake Bonney,SA,wind,80,-37.77,140.406,Open Electricity
+LKBONNY2,Lake Bonney 2,SA,wind,159,-37.77,140.406,Open Electricity
+LKBONNY3,Lake Bonney 3,SA,wind,39,-37.77,140.406,Open Electricity
+LK_ECHO,Lake Echo,TAS,hydro,32,-42.254,146.621,Open Electricity
+LNGS1,Laverton North,VIC,gas,156,-37.842,144.789,Open Electricity
+LNGS2,Laverton North,VIC,gas,156,-37.842,144.789,Open Electricity
+LONSDALE,Lonsdale,SA,gas,20,-35.11,138.491,Open Electricity
+LOYYB1,Loy Yang B,VIC,coal,500,-38.256,146.585,Open Electricity
+LOYYB2,Loy Yang B,VIC,coal,500,-38.256,146.585,Open Electricity
+LVES1,Latrobe Valley,VIC,battery,140,-38.258,146.419,Open Electricity
+LYA1,Loy Yang A,VIC,coal,560,-38.254,146.574,Open Electricity
+LYA2,Loy Yang A,VIC,coal,530,-38.254,146.574,Open Electricity
+LYA3,Loy Yang A,VIC,coal,560,-38.254,146.574,Open Electricity
+LYA4,Loy Yang A,VIC,coal,560,-38.254,146.574,Open Electricity
+MACARTH1,Macarthur,VIC,wind,420,-38.036,142.182,Open Electricity
+MACKNTSH,Mackintosh,TAS,hydro,80,-41.7,145.646,Open Electricity
+MANNSF2,Mannum 2,SA,solar,37,-34.915,139.269,Open Electricity
+MANNUMB1,Mannum,SA,battery,132,-34.918,139.263,Open Electricity
+MANSLR1,Manildra,NSW,solar,50,-33.173,148.718,Open Electricity
+MAPS2PV1,Mannum Pumping Station,SA,solar,16,-34.854,139.19,Open Electricity
+MAPS3PV1,Mannum Pumping Station,SA,solar,16,-34.854,139.19,Open Electricity
+MBPS2PV1,Murray Bridge-Onkaparinga,SA,solar,14,-35.097,139.21,Open Electricity
+MCKAY1,Bogong / Mackay,VIC,hydro,300,-36.858,147.234,Open Electricity
+MEADOWBK,Meadowbank,TAS,hydro,40,-42.611,146.846,Open Electricity
+MERCER01,Mt Mercer,VIC,wind,131,-37.832,143.889,Open Electricity
+METZSF1,Metz N,NSW,solar,135,-30.515,151.86,Open Electricity
+MINTARO,Mintaro,SA,gas,90,-33.903,138.738,Open Electricity
+MLB01,Mortlake,VIC,battery,440,-38.067,142.669,Open Electricity
+MLSP1,Mugga Lane,NSW,solar,12,-35.399,149.145,Open Electricity
+MLWF1,Mortons Lane,VIC,wind,20,-37.839,142.464,Open Electricity
+MOKOSF1,Mokoan,VIC,solar,58,-36.489,146.128,Open Electricity
+MOLNGSF1,Molong,NSW,solar,36,-33.09,148.912,Open Electricity
+MOORAWF1,Moorabool,VIC,wind,312,-37.699,144.174,Open Electricity
+MOREESF1,Moree,NSW,solar,57,-29.569,149.867,Open Electricity
+MORTLK11,Mortlake,VIC,gas,283,-38.063,142.669,Open Electricity
+MORTLK12,Mortlake,VIC,gas,283,-38.063,142.669,Open Electricity
+MP1,Mt Piper,NSW,coal,700,-33.358,150.033,Open Electricity
+MP2,Mt Piper,NSW,coal,700,-33.358,150.033,Open Electricity
+MREHA1,Melbourne A1,VIC,battery,216,-37.669,144.733,Open Electricity
+MREHA2,Melbourne A2,VIC,battery,216,-37.669,144.733,Open Electricity
+MREHA3,Melbourne A3,VIC,battery,215,-37.669,144.733,Open Electricity
+MRNBESS1,Mornington,VIC,battery,336,-38.269,145.205,Open Electricity
+MRTLSWF1,Mortlake South,VIC,wind,158,-38.147,142.853,Open Electricity
+MTGELWF1,Mt Gellibrand,VIC,wind,138,-38.259,143.802,Open Electricity
+MTMILLAR,Mt Millar,SA,wind,70,-33.625,136.704,Open Electricity
+MULWASF1,Mulwala,NSW,solar,31,-35.958,146.008,Open Electricity
+MURRAY,Murray,VIC,hydro,1500,-36.247,148.19,Open Electricity
+MUSSELR1,Musselroe,TAS,wind,168,-40.78,148.01,Open Electricity
+MUWAWF1,Murra Warra,VIC,wind,232,-36.434,142.308,Open Electricity
+MUWAWF2,Murra Warra,VIC,wind,209,-36.434,142.308,Open Electricity
+MVSES1,Maryvale,NSW,solar,172,-32.457,148.924,approximate
+MWPS1PV1,Morganwhyalla Pipeline,SA,solar,5,-33.973,139.192,Open Electricity
+MWPS2PV1,Morganwhyalla Pipeline,SA,solar,5,-33.973,139.192,Open Electricity
+MWPS3PV1,Morganwhyalla Pipeline,SA,solar,7,-33.973,139.192,Open Electricity
+MWPS4PV1,Morganwhyalla Pipeline,SA,solar,5,-33.973,139.192,Open Electricity
+NBHWF1,North Brown Hill,SA,wind,132,-33.291,138.716,Open Electricity
+NESBESS1,New England 1,NSW,battery,126,-30.626,151.616,Open Electricity
+NESBESS2,New England 2,NSW,battery,126,-30.626,151.616,Open Electricity
+NEVERSF1,Nevertire,NSW,solar,132,-31.823,147.703,Open Electricity
+NEWENSF1,New England,NSW,solar,235,-30.614,151.604,Open Electricity
+NEWENSF2,New England,NSW,solar,235,-30.614,151.604,Open Electricity
+NPS,Newport,VIC,gas,500,-37.841,144.895,Open Electricity
+NUMURSF1,Numurkah,VIC,solar,112,-36.161,145.476,Open Electricity
+NYNGAN1,Nyngan,NSW,solar,102,-31.555,147.086,Open Electricity
+OAKLAND1,Oaklands Hill,VIC,wind,67,-37.682,142.552,Open Electricity
+ORABESS1,Orana,NSW,battery,439,-32.53,148.963,Open Electricity
+OSB-AG,Osborne,SA,gas,180,-34.798,138.508,Open Electricity
+PALOONA,Paloona,TAS,hydro,28,-41.283,146.249,Open Electricity
+PAREPS1,Port Augusta Energy Park,SA,solar,99,-32.598,137.896,Open Electricity
+PAREPW1,Port Augusta Energy Park,SA,wind,210,-32.598,137.896,Open Electricity
+PARSF1,Parkes,NSW,solar,55,-33.118,148.079,Open Electricity
+PIBESS1,Phillip Island,VIC,battery,7,-38.485,145.238,Open Electricity
+PLBESS1,Pine Lodge,VIC,battery,344,-36.338,145.569,approximate
+POAT110,Poatina,TAS,hydro,100,-41.812,146.919,Open Electricity
+POAT220,Poatina,TAS,hydro,200,-41.812,146.919,Open Electricity
+POR01,Port Lincoln,SA,gas,50,-34.7,135.804,Open Electricity
+POR03,Port Lincoln,SA,gas,24,-34.7,135.804,Open Electricity
+PORTWF,Portland,VIC,wind,148,-38.372,141.379,Open Electricity
+PPCCGT,Pelican Point,SA,gas,478,-34.765,138.505,Open Electricity
+PTSTAN1,Port Stanvac,SA,gas,58,-35.11,138.491,Open Electricity
+QBYNB1,Queanbeyan,NSW,battery,10,-35.338,149.216,Open Electricity
+QPS1,Quarantine,SA,gas,29,-34.779,138.523,Open Electricity
+QPS2,Quarantine,SA,gas,24,-34.779,138.523,Open Electricity
+QPS3,Quarantine,SA,gas,24,-34.779,138.523,Open Electricity
+QPS4,Quarantine,SA,gas,24,-34.779,138.523,Open Electricity
+QPS5,Quarantine,SA,gas,128,-34.779,138.523,Open Electricity
+QPSFB1,Quorn Park,NSW,solar,96,-33.08,148.09,Open Electricity
+QPSFB2,Quorn Park,NSW,battery,27,-33.08,148.09,Open Electricity
+RANGEB1,Rangebank,VIC,battery,260,-38.085,145.26,Open Electricity
+REECE1,Reece,TAS,hydro,116,-41.724,145.136,Open Electricity
+REECE2,Reece,TAS,hydro,116,-41.724,145.136,Open Electricity
+REPULSE,Repulse,TAS,hydro,28,-42.508,146.647,Open Electricity
+RESS1,Riverina 1,NSW,battery,80,-34.646,146.035,Open Electricity
+RIVNB2,Riverina 2,NSW,battery,65,-34.646,146.035,Open Electricity
+ROWALLAN,Rowallan,TAS,hydro,10,-41.73,146.218,Open Electricity
+ROYALLA1,Royalla,NSW,solar,20,-35.49,149.143,Open Electricity
+RUBICON,Rubicon,VIC,hydro,13,-37.327,145.861,Open Electricity
+RYANCWF1,Ryan Corner,VIC,wind,218,-38.271,142.14,Open Electricity
+RYEPARK1,Rye Park,NSW,wind,396,-34.551,148.955,Open Electricity
+SALTCRK1,Salt Creek,VIC,wind,54,-37.931,142.774,Open Electricity
+SAPHWF1,Sapphire,NSW,wind,270,-29.7,151.412,Open Electricity
+SEBSF1,Sebastopol,NSW,solar,110,-34.609,147.558,Open Electricity
+SHGEN,Shoalhaven,NSW,hydro,240,-34.723,150.48,Open Electricity
+SHOAL1,Shoalhaven Starches,NSW,gas,54,-34.855,150.614,Open Electricity
+SITHE01,Smithfield,NSW,gas,125,-33.85,150.949,Open Electricity
+SMFBESS1,Summerfield 1,SA,battery,154,-34.954,139.215,Open Electricity
+SMFBESS2,Summerfield 2,SA,battery,154,-34.958,139.21,Open Electricity
+SMTHBES1,Smithfield,NSW,battery,69,-33.85,150.947,Open Electricity
+SNAPPER1,Snapper Point,SA,gas,154,-34.764,138.508,Open Electricity
+SNOWNTH1,Snowtown North,SA,wind,144,-33.729,138.148,Open Electricity
+SNOWSTH1,Snowtown South,SA,wind,126,-33.863,138.13,Open Electricity
+SNOWTWN1,Snowtown,SA,wind,99,-33.729,138.148,Open Electricity
+SNUG1,Snuggery,SA,gas,63,-37.665,140.415,Open Electricity
+STARHLWF,Starfish Hill,SA,wind,34,-35.568,138.139,Open Electricity
+STOCKYD1,Stockyard Hill,VIC,wind,531,-37.552,143.34,Open Electricity
+STUBSF1,Stubbo,NSW,solar,255,-32.248,149.581,Open Electricity
+STUBSF2,Stubbo,NSW,solar,248,-32.248,149.581,Open Electricity
+STWF1,Silverton,NSW,wind,199,-31.861,141.296,Open Electricity
+SUNRSF1,Sunraysia,NSW,solar,228,-34.805,143.491,Open Electricity
+SUNTPSF1,Suntop,NSW,solar,175,-32.584,148.827,Open Electricity
+TALWA1,Tallawarra,NSW,gas,440,-34.523,150.807,Open Electricity
+TALWB1,Tallawarra B,NSW,gas,320,-34.523,150.807,Open Electricity
+TARALGA1,Taralga,NSW,wind,107,-34.431,149.865,Open Electricity
+TARRALEA,Tarraleah,TAS,hydro,90,-42.301,146.457,Open Electricity
+TB2B1,Tailem Bend 2,SA,battery,50,-35.271,139.488,Open Electricity
+TB2SF1,Tailem Bend 2,SA,solar,105,-35.271,139.488,Open Electricity
+TB3B1,Tailem Bend 3,SA,battery,263,-35.271,139.484,Open Electricity
+TBSF1,Tailem Bend,SA,solar,108,-35.271,139.488,Open Electricity
+TEMPB1,Templers,SA,battery,138,-34.462,138.773,Open Electricity
+TIB1,Torrens Island,SA,battery,250,-34.802,138.52,Open Electricity
+TORRB2,Torrens Island,SA,gas,200,-34.807,138.523,Open Electricity
+TORRB3,Torrens Island,SA,gas,200,-34.807,138.523,Open Electricity
+TORRB4,Torrens Island,SA,gas,200,-34.807,138.523,Open Electricity
+TREVALLN,Trevallyn,TAS,hydro,93,-41.423,147.112,Open Electricity
+TRGBESS1,Terang,VIC,battery,100,-38.232,142.933,Open Electricity
+TRIBUTE,Tribute,TAS,hydro,83,-41.816,145.65,Open Electricity
+TUMUT3,Tumut 3,NSW,hydro,1500,-35.611,148.292,Open Electricity
+TUNGATIN,Tungatinah,TAS,hydro,125,-42.297,146.457,Open Electricity
+TVCC201,Tamar Valley,TAS,gas,209,-41.14,146.905,Open Electricity
+TVPP104,Bell Bay Three,TAS,gas,58,-41.14,146.905,Open Electricity
+UPPTUMUT,Tumut,NSW,hydro,616,-35.952,148.367,Open Electricity
+URANQ11,Uranquinty,NSW,gas,166,-35.18,147.216,Open Electricity
+URANQ12,Uranquinty,NSW,gas,166,-35.18,147.216,Open Electricity
+URANQ13,Uranquinty,NSW,gas,166,-35.18,147.216,Open Electricity
+URANQ14,Uranquinty,NSW,gas,166,-35.18,147.216,Open Electricity
+UWF1,Uungula,NSW,wind,414,-32.54,149.149,approximate
+VBB1,Victorian Big Battery,VIC,battery,360,-38.038,144.29,Open Electricity
+VP5,Vales Point B,NSW,coal,660,-33.161,151.544,Open Electricity
+VP6,Vales Point B,NSW,coal,660,-33.161,151.544,Open Electricity
+VPGS1,Valley Power Peaking,VIC,gas,50,-38.254,146.589,Open Electricity
+VPGS2,Valley Power Peaking,VIC,gas,50,-38.254,146.589,Open Electricity
+VPGS3,Valley Power Peaking,VIC,gas,50,-38.254,146.589,Open Electricity
+VPGS4,Valley Power Peaking,VIC,gas,50,-38.254,146.589,Open Electricity
+VPGS5,Valley Power Peaking,VIC,gas,50,-38.254,146.589,Open Electricity
+VPGS6,Valley Power Peaking,VIC,gas,50,-38.254,146.589,Open Electricity
+WAGGNSF1,Wagga North,NSW,solar,55,-35.071,147.439,Open Electricity
+WALGRV1,Wallgrove,NSW,battery,50,-33.814,150.831,Open Electricity
+WATERLWF,Waterloo,SA,wind,131,-34.001,138.911,Open Electricity
+WAUBRAWF,Waubra,VIC,wind,192,-37.357,143.604,Open Electricity
+WEBESS1,Wellington (Bulabul),NSW,battery,300,-32.53,148.968,approximate
+WELLSF1,Wellington,NSW,solar,216,-32.514,148.958,Open Electricity
+WELNSF1,Wellington North,NSW,solar,436,-32.496,148.957,Open Electricity
+WEMENSF1,Wemen,VIC,solar,97,-34.8,142.548,Open Electricity
+WGWF1,Willogoleche,SA,wind,119,-33.413,138.846,Open Electricity
+WILLBES1,Williamsdale,NSW,battery,262,-35.575,149.132,Open Electricity
+WINNSF1,Winton North,VIC,solar,100,-36.462,146.166,approximate
+WINTSF1,Winton,VIC,solar,107,-36.504,146.124,Open Electricity
+WKIEWA1,West Kiewa,VIC,hydro,31,-36.76,147.186,Open Electricity
+WLWLSF1,Walla Walla,NSW,solar,202,-35.747,146.967,Open Electricity
+WLWLSF2,Walla Walla,NSW,solar,202,-35.747,146.967,Open Electricity
+WNSF1,Wangaratta,VIC,solar,26,-36.324,146.366,Open Electricity
+WOLARSF1,Wollar,NSW,solar,324,-32.417,149.935,Open Electricity
+WOODLWN1,Woodlawn,NSW,wind,48,-35.092,149.572,Open Electricity
+WOOLNTH1,Woolnorth,TAS,wind,140,-40.787,144.739,Open Electricity
+WOORB1,Wooreen,VIC,battery,491,-38.274,146.428,Open Electricity
+WPWF,Wattle Point,SA,wind,91,-35.11,137.706,Open Electricity
+WRSF1,White Rock Solar Farm,NSW,solar,22,-29.764,151.553,Open Electricity
+WRWF1,White Rock Wind Farm,NSW,wind,175,-29.772,151.576,Open Electricity
+WSTWYSF1,West Wyalong,NSW,solar,105,-33.81,147.325,Open Electricity
+WTAHB1,Waratah Super Battery,NSW,battery,1096,-33.215,151.543,Open Electricity
+WUNUSF1,Wunghnu,VIC,solar,94,-36.165,145.394,Open Electricity
+WYASF1,Wyalong,NSW,solar,62,-33.887,147.315,Open Electricity
+YAMBUKWF,Yambuk,VIC,wind,30,-38.311,142.015,Open Electricity
+YATSF1,Yatpool,VIC,solar,94,-34.396,142.174,Open Electricity
+YENDWF1,Yendon,VIC,wind,144,-37.63,144.023,Open Electricity
+YSWF1,Yaloak South,VIC,wind,29,-37.726,144.255,Open Electricity
+YWPS1,Yallourn W,VIC,coal,360,-38.178,146.343,Open Electricity
+YWPS2,Yallourn W,VIC,coal,360,-38.178,146.343,Open Electricity
+YWPS3,Yallourn W,VIC,coal,380,-38.178,146.343,Open Electricity
+YWPS4,Yallourn W,VIC,coal,380,-38.178,146.343,Open Electricity

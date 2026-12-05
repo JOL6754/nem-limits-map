@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Generation near the lines, live</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  :root {
+    --color-fg: #191919; --color-fg-muted: #666666; --color-bg: #ffffff; --color-panel: #f6f6f4; --color-border-line: #e3e3e0;
+    --cds-chart-axis: #c2c2c2; --cds-chart-grid: #e7e7e7; --cds-surface-popover: #ffffff; --cds-border: #dddddd; --cds-text-secondary: #666666;
+    --color-warn: #b77d00;
+    --gen-calm: #9aa1a8; --gen-held: #4263eb;
+    --font-anthropic-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --font-anthropic-serif: Georgia, 'Times New Roman', serif;
+    --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 16px; --cds-font-size-title: 26px; --cds-font-weight-medium: 500;
+    --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 16px; --cds-gap-xl: 24px;
+    --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 16px; --cds-radius: 8px; --cds-shadow-popover: 0 4px 12px rgba(0, 0, 0, .15);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-fg: #efefef; --color-fg-muted: #9c9c9c; --color-bg: #191919; --color-panel: #222222; --color-border-line: #333333;
+      --cds-chart-axis: #474747; --cds-chart-grid: #303030; --cds-surface-popover: #262626; --cds-border: #3a3a3a; --cds-text-secondary: #9c9c9c;
+      --color-warn: #fbb315;
+      --gen-calm: #7d858d; --gen-held: #5c7cfa;
+    }
+  }
+  html, body { margin: 0; background: var(--color-bg); }
+  [hidden] { display: none !important; }
+  #dash-root { font-family: var(--font-anthropic-sans); color: var(--color-fg); font-size: 14px; line-height: 1.45; padding: 16px; max-width: 1132px; margin: 0 auto; }
+  #dash-root .dash-skeleton { color: transparent !important; background: var(--color-border-line); border-radius: 4px; }
+  #dash-root .ln-map.dash-skeleton { background: var(--color-panel); }
+  @media (max-width: 480px) { #dash-root { padding: 12px; } }
+</style>
+<script>
+  // this page's data files, and which of them change with each update
+  window.DASH_FILES = {
+    'static.json': ['stations', 'elements', 'geo'],
+    'units.json': ['units'],
+    'live.json': ['intervals', 'binding', 'limits', 'meta'],
+    'gen.json': ['gintervals', 'units_live', 'regions_live', 'curtail', 'genmeta'],
+  };
+  window.DASH_LIVE = ['live.json', 'gen.json'];
+</script>
+<script src="dash-lite.js?v=5"></script>
+</head>
+<body>
+<div id="dash-root">
+<style>
+  .ln-page { container: ln / inline-size; display: flex; flex-direction: column; gap: var(--cds-gap-lg); max-width: 1100px; }
+  .ln-nav { font-size: var(--cds-font-size-body); }
+  .ln-nav a { color: var(--color-fg); }
+  .ln-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; line-height: 1.2; }
+  .ln-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-body); margin: 0; }
+  .ln-status { font-size: var(--cds-font-size-body); margin: 0; }
+  .ln-take { font-size: var(--cds-font-size-heading); margin: 0; line-height: 1.5; }
+  .ln-take b { font-weight: var(--cds-font-weight-medium); }
+  .ln-warn { margin: 0; padding: var(--cds-pad-sm) var(--cds-pad-md); border: 1px solid var(--color-border-line); border-left: 3px solid var(--color-warn); font-size: var(--cds-font-size-caption); }
+  .ln-controls { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+  .ln-when { font-size: var(--cds-font-size-body); }
+  .ln-when b { font-weight: var(--cds-font-weight-medium); }
+  .ln-muted { color: var(--color-fg-muted); }
+  .ln-row { display: flex; align-items: center; gap: var(--cds-gap-sm); flex-wrap: wrap; }
+  .ln-slider { flex: 1 1 160px; min-width: 120px; accent-color: var(--color-fg); height: 32px; margin: 0; }
+  .ln-btn, .ln-chip { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 10px; cursor: pointer; min-height: 32px; }
+  .ln-btn { min-width: 40px; }
+  .ln-chip[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+  .ln-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--cds-gap-sm); }
+  .ln-tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .ln-tile-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ln-tile-value { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .ln-tile-unit { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ln-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+  .ln-card h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+  .ln-head { display: flex; justify-content: space-between; align-items: center; gap: var(--cds-gap-sm); flex-wrap: wrap; }
+  .ln-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0; }
+  .ln-map { position: relative; width: 100%; }
+  .ln-map.dash-skeleton { min-height: 260px; }
+  .ln-map svg { display: block; max-width: 100%; height: auto; margin: 0 auto; touch-action: manipulation; border: 1px solid var(--color-border-line); border-radius: 4px; box-sizing: border-box; }
+  .ln-map .ln-sea { fill: var(--color-bg); }
+  .ln-map .ln-land { fill: var(--color-panel); stroke: var(--cds-chart-axis); stroke-width: 0.7; }
+  .ln-map .ln-border { fill: none; stroke: var(--cds-chart-axis); stroke-width: 0.7; stroke-dasharray: 3 2; }
+  .ln-map .ln-el { fill: none; stroke: var(--color-fg-muted); stroke-linecap: round; stroke-linejoin: round; opacity: 0.45; }
+  .ln-map .ln-el.ln-dc { stroke-dasharray: 5 3; }
+  .ln-map .ln-hot { fill: none; stroke: #f03e3e; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
+  .ln-map .ln-stn { fill: var(--color-panel); stroke: var(--color-fg-muted); stroke-width: 1; }
+  .ln-map .gn-ring { fill: none; stroke: var(--color-fg-muted); stroke-width: 0.9; opacity: 0.5; }
+  .ln-map .gn-disc { stroke: var(--color-bg); stroke-width: 1; fill-opacity: 0.85; }
+  .ln-map .gn-calm { fill: var(--gen-calm); }
+  .ln-map .gn-some { fill: #f59f00; }
+  .ln-map .gn-hard { fill: #f03e3e; }
+  .ln-map .gn-held { fill: var(--gen-held); }
+  .ln-map .gn-sel { fill: none; stroke: var(--color-fg); stroke-width: 2; stroke-dasharray: 3 2; }
+  .ln-map text { font-family: var(--font-anthropic-sans); paint-order: stroke; stroke: var(--color-panel); stroke-width: 3px; stroke-linejoin: round; }
+  .ln-map .ln-stnlabel { fill: var(--color-fg-muted); font-size: 10px; }
+  .ln-map .ln-regname { fill: var(--color-fg-muted); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; opacity: 0.8; }
+  .ln-map .gn-label { fill: var(--color-fg); font-size: 10.5px; font-weight: 700; }
+  .ln-map .gn-sublabel { fill: var(--color-fg-muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+  .ln-map .ln-msg { fill: var(--color-fg-muted); font-size: 12px; stroke: none; }
+  .ln-tip { position: absolute; z-index: 3; width: max-content; max-width: min(330px, 92%); background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); pointer-events: none; }
+  .ln-tip b { font-weight: var(--cds-font-weight-medium); }
+  .ln-tip .ln-tipmuted { color: var(--cds-text-secondary); }
+  .ln-tip ul { margin: 4px 0 0; padding-left: 16px; }
+  .ln-tip li { margin: 3px 0; }
+  .ln-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-xl); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ln-key-item { display: flex; align-items: center; gap: 6px; }
+  .gn-swatch { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .gn-swatch.gn-calm { background: var(--gen-calm); }
+  .gn-swatch.gn-some { background: #f59f00; }
+  .gn-swatch.gn-hard { background: #f03e3e; }
+  .gn-swatch.gn-held { background: var(--gen-held); }
+  .gn-swatch.gn-ringkey { border: 1px solid var(--color-fg-muted); width: 14px; height: 14px; box-sizing: border-box; }
+  .ln-swatch { width: 28px; height: 0; display: inline-block; }
+  .ln-swatch.ln-s-hot { border-top: 3px solid #f03e3e; }
+  .ln-tablewrap { overflow-x: auto; }
+  .ln-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); }
+  .ln-table th { text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 6px; border-bottom: 1px solid var(--color-border-line); vertical-align: bottom; }
+  .ln-table td { padding: 6px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+  .ln-table .ln-num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ln-table td.ln-num { white-space: nowrap; }
+  .ln-explain ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+  .ln-explain li { font-size: var(--cds-font-size-body); }
+  .ln-details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+  .ln-details p, .ln-details li { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .ln-details ul, .ln-details ol { padding-left: 18px; }
+  .ln-update { display: flex; align-items: center; gap: var(--cds-gap-sm); flex-wrap: wrap; }
+  .ln-update .ln-chip { font-weight: var(--cds-font-weight-medium); }
+  .ln-update-msg { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ln-input { font: inherit; font-size: 16px; color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 8px; min-height: 32px; flex: 1 1 200px; min-width: 0; }
+  .ln-check { display: flex; align-items: center; gap: 8px; font-size: var(--cds-font-size-caption); }
+  @container ln (max-width: 560px) {
+    .ln-card { padding: var(--cds-pad-md); }
+    .ln-table th, .ln-table td { padding: 6px 4px; }
+    .ln-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ln-tile-value { font-size: 22px; }
+    .ln-wide-only { display: none; }
+  }
+</style>
+
+<div class="ln-page">
+  <nav class="ln-nav"><a href="./">← Network limits map</a></nav>
+  <h1 class="ln-title" id="title">Generation near the lines, live</h1>
+  <p class="ln-sub" id="subtitle">What generators along the network are producing, how far network limits are pushing their local prices below the regional price, and how much wind and solar is being held back. Times are NEM time (AEST, UTC+10).</p>
+  <p class="ln-status" id="status">Newest data: <b data-draw="s-latest">—</b> NEM time (<span data-draw="s-adl">—</span> in Adelaide), <span data-draw="s-ago">—</span>. The page checks for new data every minute while it's open.</p>
+  <div class="ln-update" id="update" hidden>
+    <button class="ln-chip" type="button" data-update>Update now</button>
+    <span class="ln-update-msg" data-update-msg aria-live="polite"></span>
+  </div>
+  <p class="ln-warn" id="stale-note" hidden>No new data for over half an hour. GitHub's timer may be running late or paused: tap Update now to fetch the latest.</p>
+  <p class="ln-warn" id="load-note" hidden>The data didn't load. Check your connection, then tap "Check for new data".</p>
+
+  <p class="ln-take" id="takeaway"><span data-draw="g-take">—</span></p>
+
+  <div class="ln-controls" id="time-controls">
+    <div class="ln-when"><b data-draw="g-day">—</b> · <span data-draw="g-nem">—</span> NEM time <span class="ln-muted">(<span data-draw="g-adl">—</span> in Adelaide)</span></div>
+    <div class="ln-row">
+      <button class="ln-btn" type="button" data-step="-1" aria-label="Earlier interval">◀</button>
+      <input class="ln-slider" type="range" data-draw="g-slider" aria-label="Dispatch interval" min="0" max="0" step="1" value="0">
+      <button class="ln-btn" type="button" data-step="1" aria-label="Later interval">▶</button>
+    </div>
+    <div class="ln-row" role="group" aria-label="Jump to">
+      <button class="ln-chip" type="button" data-latest aria-pressed="true">Latest</button>
+      <button class="ln-chip" type="button" data-refresh>Check for new data</button>
+    </div>
+  </div>
+
+  <div class="ln-tiles" id="held" data-draw="g-tiles"></div>
+  <p class="ln-note" id="held-note">Wind and solar held back: what AEMO's forecasts say the region's wind and solar farms could produce, less what dispatch let them produce. Negative prices and network limits both cause it.</p>
+
+  <div class="ln-card" id="map-card">
+    <div class="ln-head">
+      <h2>Generation by area</h2>
+      <div class="ln-row" role="group" aria-label="Map view">
+        <button class="ln-chip" type="button" data-view="corridor" aria-pressed="true">SA to Sydney</button>
+        <button class="ln-chip" type="button" data-view="south" aria-pressed="false">Wagga to Sydney</button>
+        <button class="ln-chip" type="button" data-view="west" aria-pressed="false">SA and Murraylink</button>
+        <button class="ln-chip" type="button" data-view="tas" aria-pressed="false">Victoria and Tasmania</button>
+      </div>
+    </div>
+    <div class="ln-row" role="group" aria-label="Show on the map">
+      <button class="ln-chip" type="button" data-layer="now" aria-pressed="true">Output now</button>
+      <button class="ln-chip" type="button" data-layer="yesterday" aria-pressed="false">Held back yesterday</button>
+    </div>
+    <div class="ln-map" id="map" data-draw="genmap"></div>
+    <div class="ln-legend" id="legend-now">
+      <span class="ln-key-item"><span class="gn-swatch gn-ringkey"></span> Ring: installed capacity</span>
+      <span class="ln-key-item"><span class="gn-swatch gn-calm"></span> Output, paid about the regional price</span>
+      <span class="ln-key-item"><span class="gn-swatch gn-some"></span> Local price $5–100 below</span>
+      <span class="ln-key-item"><span class="gn-swatch gn-hard"></span> $100 or more below</span>
+      <span class="ln-key-item"><span class="ln-swatch ln-s-hot"></span> Line at a limit now</span>
+    </div>
+    <div class="ln-legend" id="legend-yesterday" hidden>
+      <span class="ln-key-item"><span class="gn-swatch gn-ringkey"></span> Ring: what wind and solar could have produced</span>
+      <span class="ln-key-item"><span class="gn-swatch gn-held"></span> Held back</span>
+    </div>
+    <p class="ln-note" id="map-note">Each bubble gathers the generators in an area; zoom in for finer areas. Colour shows how far network limits are pushing their local prices below the regional price, weighted by capacity. Point at or tap a bubble for its generators. Positions are approximate.</p>
+  </div>
+
+  <div class="ln-card" id="priced-card">
+    <h2>Generators priced down by network limits now</h2>
+    <div class="ln-tablewrap">
+      <table class="ln-table">
+        <thead><tr><th>Station</th><th class="ln-num">Output (MW)</th><th class="ln-num">Local price ($/MWh)</th><th class="ln-num">Below regional</th></tr></thead>
+        <tbody data-draw="g-priced"></tbody>
+      </table>
+    </div>
+    <p class="ln-note">A generator's local price is its region's price plus the effect of the binding network limits it affects. Below the regional price means its extra output would worsen a limit, so dispatch holds it back first.</p>
+  </div>
+
+  <div class="ln-card" id="yesterday-card">
+    <h2>Wind and solar held back <span data-draw="y-date">yesterday</span></h2>
+    <div class="ln-tablewrap">
+      <table class="ln-table">
+        <thead><tr><th>Region</th><th class="ln-num">Could produce (MWh)</th><th class="ln-num">Held back (MWh)</th><th class="ln-num">Share</th><th class="ln-num">At negative prices</th></tr></thead>
+        <tbody data-draw="y-regions"></tbody>
+      </table>
+    </div>
+    <div class="ln-tablewrap">
+      <table class="ln-table">
+        <thead><tr><th>Most held back</th><th class="ln-num">Held back (MWh)</th><th class="ln-num">Share</th><th class="ln-num">At negative prices</th></tr></thead>
+        <tbody data-draw="y-stations"></tbody>
+      </table>
+    </div>
+    <p class="ln-note">From AEMO's next-day dispatch file, published about 4 am: in each 5-minute interval where dispatch capped a wind or solar farm below its forecast, the difference counts as held back. Held back while the regional price was negative is mostly the market (farms don't want to be paid less than nothing); while it was zero or above, it's mostly network or system limits.</p>
+  </div>
+
+  <div class="ln-card ln-explain" id="how">
+    <h2>How to read it</h2>
+    <ul>
+      <li>Each bubble is the generators in an area. The filled disc is what they're producing; the ring is what they could produce at full capacity. Wind and solar rarely run at capacity, so a small disc isn't always curtailment.</li>
+      <li>Colour is congestion: grey means they're paid about the regional price; amber and red mean binding network limits are pushing their local price down. Red lines on the map are the limits binding now.</li>
+      <li>The tiles show the wind and solar each region is holding back right now. "Held back yesterday" shows the same for the whole of yesterday, area by area.</li>
+    </ul>
+  </div>
+
+  <details class="ln-details" id="one-tap">
+    <summary>One-tap updates</summary>
+    <p>Without a token, Update now opens GitHub, where you tap Run workflow. To update with one tap instead, and to keep the page updating every 5 minutes while it's open, save a GitHub token here. It's kept in this browser on this device and is only ever sent to GitHub. One saved on the network limits page works here too.</p>
+    <ol>
+      <li>On GitHub, go to Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.</li>
+      <li>Under Repository access, choose Only select repositories and pick <b data-repo-name>this map's repository</b>.</li>
+      <li>Under Permissions, set Actions to Read and write. Pick an expiry date, generate the token and copy it.</li>
+      <li>Paste it below and tap Save.</li>
+    </ol>
+    <div class="ln-row">
+      <input class="ln-input" type="password" id="token-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub token">
+      <button class="ln-chip" type="button" data-token-save>Save</button>
+      <button class="ln-chip" type="button" data-token-remove>Remove</button>
+    </div>
+    <label class="ln-check"><input type="checkbox" id="auto-update" checked> Keep updating every 5 minutes while this page is open</label>
+    <p data-token-status aria-live="polite">No token saved on this device.</p>
+    <p>On an iPhone, the home-screen icon and Safari keep separate settings, so save the token wherever you open the page.</p>
+  </details>
+
+  <details class="ln-details" id="notes">
+    <summary>Sources, method and limits</summary>
+    <ul>
+      <li>Output: each unit's measured output from AEMO's 5-minute unit SCADA files. They arrive a few minutes after the dispatch files, so this page's newest interval can be one behind the network limits page.</li>
+      <li>Local prices: the LOCAL_PRICE table in AEMO's 5-minute dispatch files gives each unit's price adjustment from binding network limits. Areas are coloured by their capacity-weighted average adjustment.</li>
+      <li>Held back now: each region's semi-scheduled wind and solar, from the REGIONSUM table: AEMO's unconstrained forecast (UIGF) less what dispatch cleared. It doesn't separate network from price causes, and the forecast can be off.</li>
+      <li>Held back yesterday: AEMO's next-day dispatch file (each unit's forecast, target and whether its target was capped), split using the regional prices in AEMO's daily price file. Only intervals where dispatch capped a unit count.</li>
+      <li>Generator locations, fuel types and sizes come from Open Electricity's facility list, with a few recent units added from AEMO's registration list. Positions are approximate and some hybrid sites are shown as one station.</li>
+      <li>Rooftop solar and small unregistered generators aren't included.</li>
+    </ul>
+  </details>
+</div>
+</div>
+
+<script>
+  // ---------- helpers, shared with update.js ----------
+  window.lnFmt = function (n, digits) {
+    if (n === null || n === undefined || n === '' || Number.isNaN(Number(n))) return '—';
+    const d = digits || 0;
+    return Number(n).toLocaleString('en-AU', { minimumFractionDigits: d, maximumFractionDigits: d });
+  };
+  window.lnMoney = function (n, digits) {
+    if (n === null || n === undefined || n === '' || Number.isNaN(Number(n))) return '—';
+    const v = Number(n);
+    return (v < 0 ? '−$' : '$') + window.lnFmt(Math.abs(v), digits === undefined ? 0 : digits);
+  };
+  window.lnMinutesAgo = function (iv) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(iv || '');
+    if (!m) return null;
+    const utc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) - 10 * 3600e3; // NEM time is UTC+10
+    return Math.max(0, Math.round((Date.now() - utc) / 60000));
+  };
+  window.lnMeta = function () {
+    const m = dash.data('meta');
+    return m.status === 'ok' && m.data && m.data[0] ? m.data[0] : null;
+  };
+  window.lnIntervals = function () {
+    const r = dash.data('intervals');
+    return r.status === 'ok' ? r.data : [];
+  };
+  window.gn = {
+    REGION_NAME: { SA: 'SA', VIC: 'Victoria', NSW: 'NSW', TAS: 'Tasmania' },
+    REGION_ID: { SA: 'SA1', VIC: 'VIC1', NSW: 'NSW1', TAS: 'TAS1' },
+    ORDER: ['SA', 'VIC', 'NSW', 'TAS'],
+    TECH: { wind: 'wind', solar: 'solar', hydro: 'hydro', coal: 'coal', gas: 'gas', battery: 'battery', bioenergy: 'bioenergy' },
+    SOME: 5,      // $/MWh below the regional price that counts as priced down
+    HARD: 100,    // and as heavily priced down
+    // the intervals this page can show: those with unit output
+    intervals() {
+      const g = dash.data('gintervals');
+      return g.status === 'ok' ? g.data.filter((r) => r.scada) : [];
+    },
+    iv() {
+      const ivs = window.gn.intervals();
+      if (!ivs.length) return null;
+      const p = dash.params() || {};
+      return p.iv && ivs.some((r) => r.iv === p.iv) ? p.iv : ivs[ivs.length - 1].iv;
+    },
+    ivRow(iv) { return window.lnIntervals().find((r) => r.iv === iv) || null; },
+    level(discount) { return discount >= window.gn.HARD ? 'hard' : discount >= window.gn.SOME ? 'some' : 'calm'; },
+  };
+
+  // ---------- derived data ----------
+  // every generating station on the map with its units, for the chosen interval
+  dash.calc('stationsNow', {
+    inputs: ['units', 'units_live', 'intervals'],
+    title: 'Generating stations in the chosen interval',
+    description: 'Units grouped by station: output (positive MW summed), capacity, and the capacity-weighted price adjustment from binding network limits.',
+    fn: (units, live, intervals) => {
+      const iv = window.gn.iv();
+      const row = (live || []).find((r) => r.iv === iv);
+      const u = (row && row.u) || {};
+      const ivr = (intervals || []).find((r) => r.iv === iv) || {};
+      const st = new Map();
+      (units || []).forEach((x) => {
+        const key = x.name + '|' + x.lat + '|' + x.lon;
+        let s = st.get(key);
+        if (!s) {
+          s = { key, name: x.name, region: x.region, lat: x.lat, lon: x.lon, cap: 0, mw: 0, charging: 0, adjCap: 0, pricedCap: 0, techCap: {}, units: [], rrp: ivr[window.gn.REGION_ID[x.region]] };
+          st.set(key, s);
+        }
+        const v = u[x.duid] || [null, 0];
+        const mw = v[0], adj = Number(v[1]) || 0;
+        s.cap += x.cap;
+        if (mw !== null && mw > 0) s.mw += mw;
+        if (mw !== null && mw < 0) s.charging += -mw;
+        s.adjCap += Math.max(0, -adj) * x.cap;
+        if (-adj >= window.gn.SOME) s.pricedCap += x.cap;
+        s.techCap[x.tech] = (s.techCap[x.tech] || 0) + x.cap;
+        s.units.push({ duid: x.duid, tech: x.tech, cap: x.cap, mw, adj });
+      });
+      return [...st.values()].map((s) => {
+        const discount = s.cap ? s.adjCap / s.cap : 0;
+        const tech = Object.keys(s.techCap).sort((a, b) => s.techCap[b] - s.techCap[a]);
+        return Object.assign(s, { discount, tech: tech.join(' and '), hasData: !!row });
+      });
+    },
+  });
+
+  // each region's wind and solar, possible and dispatched, in the chosen interval
+  dash.calc('regionsNow', {
+    inputs: ['regions_live', 'intervals'],
+    title: 'Wind and solar held back by region',
+    description: 'Semi-scheduled wind and solar: AEMO unconstrained forecast less cleared MW, by region.',
+    fn: (rows, intervals) => {
+      const iv = window.gn.iv();
+      const ivr = (intervals || []).find((r) => r.iv === iv) || {};
+      return window.gn.ORDER.map((reg) => {
+        const r = (rows || []).find((x) => x.iv === iv && x.region === window.gn.REGION_ID[reg]);
+        if (!r) return { region: reg, possible: null };
+        const possible = r.windPossible + r.solarPossible;
+        const held = Math.max(0, r.windPossible - r.windDispatched) + Math.max(0, r.solarPossible - r.solarDispatched);
+        return { region: reg, possible, held, share: possible > 0 ? held / possible : null,
+          windHeld: Math.max(0, r.windPossible - r.windDispatched), windPossible: r.windPossible,
+          solarHeld: Math.max(0, r.solarPossible - r.solarDispatched), solarPossible: r.solarPossible,
+          rrp: ivr[window.gn.REGION_ID[reg]] };
+      });
+    },
+  });
+
+  // yesterday's held-back energy by station and by region
+  dash.calc('yesterday', {
+    inputs: ['curtail', 'units'],
+    title: 'Wind and solar held back yesterday',
+    description: 'Per station and region: MWh possible, MWh held back, and MWh held back while the regional price was negative.',
+    fn: (curtail, units) => {
+      const c = (curtail && curtail[0]) || {};
+      const per = c.units || {};
+      const byDuid = {};
+      (units || []).forEach((x) => { byDuid[x.duid] = x; });
+      const st = new Map(), reg = {};
+      Object.keys(per).forEach((d) => {
+        const x = byDuid[d];
+        if (!x) return;
+        const [possible, held, neg] = per[d];
+        const key = x.name + '|' + x.lat + '|' + x.lon;
+        const s = st.get(key) || { key, name: x.name, region: x.region, lat: x.lat, lon: x.lon, possible: 0, held: 0, neg: 0, cap: 0 };
+        s.possible += possible; s.held += held; s.neg += neg; s.cap += x.cap;
+        st.set(key, s);
+        const r = reg[x.region] || (reg[x.region] = { region: x.region, possible: 0, held: 0, neg: 0 });
+        r.possible += possible; r.held += held; r.neg += neg;
+      });
+      return { date: c.date || null, stations: [...st.values()], regions: window.gn.ORDER.map((k) => reg[k] || { region: k, possible: 0, held: 0, neg: 0 }) };
+    },
+  });
+</script>
+
+<script>
+  (function () {
+    const G = window.gn;
+    function td(text, cls) {
+      const c = document.createElement('td');
+      if (cls) c.className = cls;
+      c.append(text);
+      return c;
+    }
+    function msgRow(tbody, cols, text) {
+      const tr = document.createElement('tr');
+      const c = td(text, 'ln-muted');
+      c.colSpan = cols;
+      tr.append(c);
+      tbody.replaceChildren(tr);
+    }
+    function pct(x) { return x === null || x === undefined ? '—' : Math.round(x * 100) + '%'; }
+    function ivParts(iv) { return G.ivRow(iv) || {}; }
+
+    dash.draw('s-latest', (el) => {
+      const meta = window.lnMeta();
+      const r = meta && window.lnIntervals().find((x) => x.iv === meta.latest);
+      el.replaceChildren(r ? r.day + ', ' + r.nem : '—');
+    });
+    dash.draw('s-adl', (el) => {
+      const meta = window.lnMeta();
+      const r = meta && window.lnIntervals().find((x) => x.iv === meta.latest);
+      el.replaceChildren(r ? r.adl : '—');
+    });
+    dash.draw('s-ago', (el) => {
+      const meta = window.lnMeta();
+      const ago = meta ? window.lnMinutesAgo(meta.latest) : null;
+      el.replaceChildren(ago === null ? '—' : ago < 1 ? 'just now' : ago === 1 ? '1 minute ago'
+        : ago < 90 ? ago + ' minutes ago' : Math.round(ago / 60) + ' hours ago');
+    });
+    ['day', 'nem', 'adl'].forEach((f) => dash.draw('g-' + f, (el) => { el.replaceChildren(ivParts(G.iv())[f] || '—'); }));
+    dash.draw('g-slider', (el) => {
+      const ivs = G.intervals();
+      el.max = String(Math.max(0, ivs.length - 1));
+      const i = ivs.findIndex((r) => r.iv === G.iv());
+      el.value = String(Math.max(0, i));
+      el.disabled = ivs.length < 2;
+    });
+
+    dash.draw('g-take', (el) => {
+      const rs = dash.data('regionsNow');
+      const ss = dash.data('stationsNow');
+      if (rs.status !== 'ok' || ss.status !== 'ok' || !G.iv()) { el.replaceChildren(rs.status === 'error' || ss.status === 'error' ? 'The data didn’t load.' : '—'); return; }
+      const r = ivParts(G.iv());
+      const rows = rs.data.filter((x) => x.possible !== null);
+      const held = rows.reduce((a, x) => a + x.held, 0), possible = rows.reduce((a, x) => a + x.possible, 0);
+      const priced = ss.data.filter((s) => s.discount >= G.SOME);
+      const pricedCap = priced.reduce((a, s) => a + s.cap, 0);
+      const byReg = {};
+      priced.forEach((s) => { byReg[s.region] = (byReg[s.region] || 0) + s.cap; });
+      const top = Object.keys(byReg).sort((a, b) => byReg[b] - byReg[a])[0];
+      const b1 = document.createElement('b');
+      b1.textContent = window.lnFmt(held) + ' MW';
+      const b2 = document.createElement('b');
+      b2.textContent = window.lnFmt(pricedCap) + ' MW';
+      const parts = ['At ' + (r.nem || '—') + ' on ' + (r.day || '—') + ', wind and solar farms in SA, Victoria, NSW and Tasmania were holding back ', b1,
+        possible > 0 ? ', ' + pct(held / possible) + ' of what they could produce. ' : '. '];
+      if (pricedCap > 0) parts.push('Network limits were pushing local prices down for ', b2, ' of generating capacity' + (top ? ', most of it in ' + G.REGION_NAME[top] : '') + '.');
+      else parts.push('No generator’s local price was being pushed down by network limits.');
+      el.replaceChildren(...parts);
+    });
+
+    dash.draw('g-tiles', (box) => {
+      const rs = dash.data('regionsNow');
+      if (rs.status !== 'ok') { box.replaceChildren(); return; }
+      box.replaceChildren(...rs.data.map((r) => {
+        const t = document.createElement('div');
+        t.className = 'ln-tile';
+        const l = document.createElement('span');
+        l.className = 'ln-tile-label';
+        l.textContent = G.REGION_NAME[r.region] + ': wind and solar held back';
+        const v = document.createElement('span');
+        v.className = 'ln-tile-value';
+        v.textContent = r.possible === null ? '—' : window.lnFmt(r.held);
+        const u = document.createElement('span');
+        u.className = 'ln-tile-unit';
+        if (r.possible === null) u.textContent = 'MW';
+        else {
+          const bits = ['MW, ' + pct(r.share) + ' of ' + window.lnFmt(r.possible) + ' MW possible'];
+          if (r.windPossible > 0) bits.push('wind ' + pct(r.windHeld / r.windPossible));
+          if (r.solarPossible > 0) bits.push('solar ' + pct(r.solarHeld / r.solarPossible));
+          bits.push('price ' + window.lnMoney(r.rrp) + '/MWh');
+          u.textContent = bits.join(' · ');
+        }
+        t.append(l, v, u);
+        return t;
+      }));
+    });
+
+    dash.draw('g-priced', (tbody) => {
+      const ss = dash.data('stationsNow');
+      if (ss.status === 'error') { msgRow(tbody, 4, 'The data didn’t load.'); return; }
+      if (ss.status !== 'ok') { tbody.replaceChildren(); return; }
+      const rows = ss.data.filter((s) => s.discount >= G.SOME).sort((a, b) => b.discount - a.discount || b.mw - a.mw).slice(0, 15);
+      if (!rows.length) { msgRow(tbody, 4, 'No generator’s local price was being pushed down by network limits.'); return; }
+      tbody.replaceChildren(...rows.map((s) => {
+        const tr = document.createElement('tr');
+        const name = document.createElement('td');
+        const b = document.createElement('span');
+        b.textContent = s.name;
+        const meta = document.createElement('span');
+        meta.className = 'ln-muted';
+        meta.textContent = ' · ' + G.REGION_NAME[s.region] + ', ' + s.tech;
+        name.append(b, meta);
+        tr.append(name, td(window.lnFmt(s.mw) + ' of ' + window.lnFmt(s.cap), 'ln-num'),
+          td(window.lnMoney(s.rrp - s.discount), 'ln-num'), td(window.lnMoney(s.discount), 'ln-num'));
+        return tr;
+      }));
+    });
+
+    dash.draw('y-date', (el) => {
+      const y = dash.data('yesterday');
+      const d = y.status === 'ok' && y.data.date;
+      if (!d) { el.replaceChildren('yesterday'); return; }
+      const dt = new Date(d + 'T12:00:00');
+      el.replaceChildren('on ' + dt.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }));
+    });
+    dash.draw('y-regions', (tbody) => {
+      const y = dash.data('yesterday');
+      if (y.status === 'error') { msgRow(tbody, 5, 'The data didn’t load.'); return; }
+      if (y.status !== 'ok') { tbody.replaceChildren(); return; }
+      if (!y.data.date) { msgRow(tbody, 5, 'Not available yet: AEMO publishes it about 4 am each day.'); return; }
+      const rows = y.data.regions.concat([y.data.regions.reduce((a, r) => ({ region: 'All four', possible: a.possible + r.possible, held: a.held + r.held, neg: a.neg + r.neg }), { possible: 0, held: 0, neg: 0 })]);
+      tbody.replaceChildren(...rows.map((r) => {
+        const tr = document.createElement('tr');
+        tr.append(td(G.REGION_NAME[r.region] || r.region), td(window.lnFmt(r.possible), 'ln-num'), td(window.lnFmt(r.held), 'ln-num'),
+          td(r.possible > 0 ? pct(r.held / r.possible) : '—', 'ln-num'), td(r.held > 0 ? pct(r.neg / r.held) : '—', 'ln-num'));
+        return tr;
+      }));
+    });
+    dash.draw('y-stations', (tbody) => {
+      const y = dash.data('yesterday');
+      if (y.status !== 'ok' || !y.data.date) { tbody.replaceChildren(); return; }
+      const rows = y.data.stations.filter((s) => s.held >= 1).sort((a, b) => b.held - a.held).slice(0, 12);
+      if (!rows.length) { msgRow(tbody, 4, 'No wind or solar farm was held back.'); return; }
+      tbody.replaceChildren(...rows.map((s) => {
+        const tr = document.createElement('tr');
+        const name = document.createElement('td');
+        const meta = document.createElement('span');
+        meta.className = 'ln-muted';
+        meta.textContent = ' · ' + G.REGION_NAME[s.region];
+        name.append(s.name, meta);
+        tr.append(name, td(window.lnFmt(s.held), 'ln-num'), td(s.possible > 0 ? pct(s.held / s.possible) : '—', 'ln-num'),
+          td(s.held > 0 ? pct(s.neg / s.held) : '—', 'ln-num'));
+        return tr;
+      }));
+    });
+  })();
+</script>
+
+<script>
+  (function () {
+    const NS = 'http://www.w3.org/2000/svg';
+    const G = window.gn;
+    const VIEWS = {
+      corridor: { lon0: 137.9, lon1: 151.4, lat0: -39.7, lat1: -32.1, minPri: 1, name: 'SA to Sydney' },
+      south: { lon0: 146.7, lon1: 151.25, lat0: -36.45, lat1: -33.2, minPri: 3, name: 'Wagga to Sydney' },
+      west: { lon0: 138.3, lon1: 144.0, lat0: -35.9, lat1: -33.3, minPri: 3, name: 'SA and Murraylink' },
+      tas: { lon0: 141.3, lon1: 149.3, lat0: -43.75, lat1: -35.75, minPri: 3, name: 'Victoria and Tasmania' },
+    };
+    const MAX_H = 680;
+    const KV_WIDTH = { 500: 2.4, 400: 2, 330: 1.7, 275: 1.5, 220: 1.3, 150: 1.4, 132: 0.9 };
+
+    function el(tag, attrs, parent) {
+      const n = document.createElementNS(NS, tag);
+      for (const k in attrs || {}) n.setAttribute(k, attrs[k]);
+      if (parent) parent.appendChild(n);
+      return n;
+    }
+    function pts(s) {
+      return String(s || '').trim().split(' ').filter(Boolean).map((p) => p.split(',').map(Number)).filter((p) => p.length === 2 && !p.some(Number.isNaN));
+    }
+    function projector(view, width) {
+      const k = Math.cos(((view.lat0 + view.lat1) / 2) * Math.PI / 180);
+      const s = width / ((view.lon1 - view.lon0) * k);
+      return { h: (view.lat1 - view.lat0) * s, x: (lon) => (lon - view.lon0) * k * s, y: (lat) => (view.lat1 - lat) * s };
+    }
+    function aspect(view) {
+      const k = Math.cos(((view.lat0 + view.lat1) / 2) * Math.PI / 180);
+      return ((view.lon1 - view.lon0) * k) / (view.lat1 - view.lat0);
+    }
+    function pathD(list) { return list.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(''); }
+    function overall(ids) {
+      const st = ids.map((id) => dash.data(id).status);
+      if (st.includes('error')) return 'error';
+      if (st.every((s) => s === 'ok')) return 'ok';
+      return st.includes('loading') ? 'loading' : 'other';
+    }
+    function textWidth(text, size, bold) { return String(text).length * size * (bold ? 0.6 : 0.55); }
+    function placer(width, height) {
+      const boxes = [];
+      const fits = (b) => b.x >= 2 && b.y >= 2 && b.x + b.w <= width - 2 && b.y + b.h <= height - 2 &&
+        !boxes.some((o) => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y);
+      return {
+        block(x, y, w, h) { boxes.push({ x, y, w, h }); },
+        place(lines, cands) {
+          const w = Math.max(...lines.map((l) => textWidth(l.text, l.size, l.bold))) + 4;
+          const h = lines.reduce((s, l) => s + l.size + 2, 0) + 2;
+          for (const c of cands) {
+            const x = c.anchor === 'end' ? c.x - w : c.anchor === 'middle' ? c.x - w / 2 : c.x;
+            const b = { x, y: c.y - lines[0].size, w, h };
+            if (fits(b)) { boxes.push(b); return c; }
+          }
+          return null;
+        },
+      };
+    }
+    function drawLabel(parent, c, lines) {
+      let y = c.y;
+      lines.forEach((l) => {
+        const t = el('text', { x: c.x.toFixed(1), y: y.toFixed(1), 'text-anchor': c.anchor, class: l.cls }, parent);
+        t.textContent = l.text;
+        y += l.size + 2;
+      });
+    }
+    // gather nearby stations into one bubble: biggest first, each joins the nearest bubble
+    // within R pixels, and a bubble sits at the capacity-weighted centre of its stations
+    function cluster(points, R) {
+      const cs = [];
+      points.slice().sort((a, b) => b.w - a.w).forEach((p) => {
+        let best = null, bd = R;
+        cs.forEach((c) => { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d < bd) { bd = d; best = c; } });
+        if (best) {
+          const W = best.w + p.w;
+          best.x = (best.x * best.w + p.x * p.w) / W;
+          best.y = (best.y * best.w + p.y * p.w) / W;
+          best.w = W;
+          best.members.push(p);
+        } else cs.push({ x: p.x, y: p.y, w: p.w, members: [p] });
+      });
+      return cs;
+    }
+    function nameOf(c) {
+      const s = c.members.slice().sort((a, b) => b.w - a.w);
+      return s.length === 1 ? s[0].s.name : s[0].s.name + ' and ' + (s.length - 1) + ' more';
+    }
+
+    function showTip(made, c, layer) {
+      const tip = made.tip;
+      const head = document.createElement('div');
+      const b = document.createElement('b');
+      b.textContent = nameOf(c);
+      const regs = [...new Set(c.members.map((m) => G.REGION_NAME[m.s.region]))];
+      const meta = document.createElement('span');
+      meta.className = 'ln-tipmuted';
+      meta.textContent = ' · ' + regs.join(', ');
+      head.append(b, meta);
+      const parts = [head];
+      const ul = document.createElement('ul');
+      const members = c.members.slice().sort((a, b2) => b2.w - a.w);
+      if (layer === 'now') {
+        const p = document.createElement('div');
+        p.textContent = 'Producing ' + window.lnFmt(c.mw) + ' MW of ' + window.lnFmt(c.cap) + ' MW installed' + (c.charging >= 1 ? ', with batteries taking ' + window.lnFmt(c.charging) + ' MW' : '') + '.';
+        parts.push(p);
+        const q = document.createElement('div');
+        q.className = 'ln-tipmuted';
+        q.textContent = c.discount >= G.SOME
+          ? 'Local prices are on average ' + window.lnMoney(c.discount) + '/MWh below the regional price, weighted by capacity.'
+          : 'Paid about the regional price.';
+        parts.push(q);
+        members.slice(0, 7).forEach((m) => {
+          const s = m.s;
+          const li = document.createElement('li');
+          li.textContent = s.name + ' (' + s.tech + '): ' + window.lnFmt(s.mw) + ' of ' + window.lnFmt(s.cap) + ' MW' +
+            (s.discount >= 1 ? ', local price ' + window.lnMoney(s.rrp - s.discount) + ' (' + window.lnMoney(s.discount) + ' below)' : '');
+          ul.append(li);
+        });
+      } else {
+        const p = document.createElement('div');
+        p.textContent = 'Held back: ' + window.lnFmt(c.held) + ' MWh of ' + window.lnFmt(c.possible) + ' MWh the wind and solar farms could have produced' +
+          (c.possible > 0 ? ' (' + Math.round(100 * c.held / c.possible) + '%).' : '.');
+        parts.push(p);
+        if (c.held > 0) {
+          const q = document.createElement('div');
+          q.className = 'ln-tipmuted';
+          q.textContent = Math.round(100 * c.neg / c.held) + '% of it while the regional price was negative.';
+          parts.push(q);
+        }
+        members.filter((m) => m.yd && m.yd.possible > 0).slice(0, 7).forEach((m) => {
+          const li = document.createElement('li');
+          li.textContent = m.s.name + ': ' + window.lnFmt(m.yd.held) + ' of ' + window.lnFmt(m.yd.possible) + ' MWh';
+          ul.append(li);
+        });
+      }
+      if (members.length > 7) {
+        const li = document.createElement('li');
+        li.textContent = 'and ' + (members.length - 7) + ' more';
+        ul.append(li);
+      }
+      if (ul.children.length) parts.push(ul);
+      tip.replaceChildren(...parts);
+      tip.hidden = false;
+      const sr = made.svg.getBoundingClientRect();
+      const rr = made.root.getBoundingClientRect();
+      const k = made.width ? sr.width / made.width : 1;
+      const rx = sr.left - rr.left + c.x * k, ry = sr.top - rr.top + c.y * k;
+      const w = tip.offsetWidth, h = tip.offsetHeight;
+      let left = rx + 14, top = ry + 14;
+      if (left + w > rr.width - 4) left = Math.max(4, rx - w - 14);
+      if (top + h > rr.height - 4) top = Math.max(4, ry - h - 14);
+      tip.style.left = left + 'px';
+      tip.style.top = top + 'px';
+    }
+    function hitTest(made, x, y) {
+      let best = null, bd = Infinity;
+      (made.clusters || []).forEach((c) => {
+        const d = Math.hypot(c.x - x, c.y - y) - Math.max(c.r, 6);
+        if (d < 8 && d < bd) { bd = d; best = c; }
+      });
+      return best;
+    }
+    function select(made, c) {
+      made.selLayer.replaceChildren();
+      if (!c) { made.tip.hidden = true; made.selected = null; return; }
+      made.selected = c.id;
+      el('circle', { cx: c.x.toFixed(1), cy: c.y.toFixed(1), r: (Math.max(c.r, 5) + 3).toFixed(1), class: 'gn-sel' }, made.selLayer);
+      showTip(made, c, made.layer);
+    }
+
+    dash.draw('genmap', {
+      mount(root) {
+        const svg = el('svg', { role: 'img' });
+        const tip = document.createElement('div');
+        tip.className = 'ln-tip';
+        tip.hidden = true;
+        root.append(svg, tip);
+        const made = { root, svg, tip, clusters: [], selected: null, width: 0, selLayer: null, layer: 'now' };
+        const local = (ev) => {
+          const r = svg.getBoundingClientRect();
+          const k = made.width ? r.width / made.width : 1;
+          return [(ev.clientX - r.left) / k, (ev.clientY - r.top) / k];
+        };
+        svg.addEventListener('pointermove', (ev) => {
+          if (ev.pointerType !== 'mouse' || !made.selLayer) return;
+          const c = hitTest(made, ...local(ev));
+          if ((c && c.id) !== made.selected) select(made, c);
+        });
+        svg.addEventListener('pointerleave', (ev) => { if (ev.pointerType === 'mouse' && made.selLayer) select(made, null); });
+        svg.addEventListener('click', (ev) => {
+          if (!made.selLayer) return;
+          const c = hitTest(made, ...local(ev));
+          select(made, c && c.id === made.selected && ev.pointerType !== 'mouse' ? null : c);
+        });
+        return made;
+      },
+      update(root, made) {
+        const svg = made.svg;
+        const st = overall(['geo', 'stations', 'elements', 'units', 'stationsNow']);
+        if (st !== 'ok') {
+          root.classList.toggle('dash-skeleton', st === 'loading');
+          svg.replaceChildren();
+          made.clusters = [];
+          made.selLayer = null;
+          made.tip.hidden = true;
+          if (st === 'error') {
+            svg.setAttribute('viewBox', '0 0 300 30');
+            svg.style.width = '300px';
+            el('text', { x: 0, y: 18, class: 'ln-msg' }, svg).textContent = 'The map data did not load.';
+          }
+          return;
+        }
+        root.classList.remove('dash-skeleton');
+        const p = dash.params() || {};
+        const viewName = VIEWS[p.view] ? p.view : 'corridor';
+        const layer = p.layer === 'yesterday' ? 'yesterday' : 'now';
+        made.layer = layer;
+        const view = VIEWS[viewName];
+        const avail = Math.max(260, Math.floor(root.clientWidth || 600));
+        const width = Math.min(avail, Math.round(MAX_H * aspect(view)));
+        const P = projector(view, width);
+        const H = Math.round(P.h);
+        made.width = width;
+        svg.setAttribute('viewBox', '0 0 ' + width + ' ' + H);
+        svg.style.width = width + 'px';
+        svg.replaceChildren();
+        const iv = G.iv();
+        const small = width < 520;
+
+        const defs = el('defs', {}, svg);
+        const clipId = 'gn-clip-' + viewName;
+        el('rect', { x: 0, y: 0, width, height: H }, el('clipPath', { id: clipId }, defs));
+        const g = el('g', { 'clip-path': 'url(#' + clipId + ')' }, svg);
+        el('rect', { x: 0, y: 0, width, height: H, class: 'ln-sea' }, g);
+        const geo = dash.data('geo').data;
+        geo.filter((r) => r.kind === 'land').forEach((r) => el('path', { d: pathD(pts(r.coords).map((q) => [P.x(q[0]), P.y(q[1])])) + 'Z', class: 'ln-land' }, g));
+        geo.filter((r) => r.kind === 'border').forEach((r) => el('path', { d: pathD(pts(r.coords).map((q) => [P.x(q[0]), P.y(q[1])])), class: 'ln-border' }, g));
+        const place = placer(width, H);
+        geo.filter((r) => r.kind === 'region').forEach((r) => {
+          const q = pts(r.coords)[0];
+          if (!q) return;
+          const c = place.place([{ text: r.label, size: 12, bold: true }], [{ x: P.x(q[0]), y: P.y(q[1]), anchor: 'middle' }]);
+          if (c) drawLabel(g, c, [{ text: r.label, size: 12, cls: 'ln-regname' }]);
+        });
+
+        // lines, with the ones a binding limit watches now in red
+        const hot = new Set();
+        if (iv && layer === 'now') {
+          const lim = {};
+          (dash.data('limits').data || []).forEach((l) => { lim[l.id] = l; });
+          (dash.data('binding').data || []).forEach((b) => {
+            if (b.iv !== iv || !lim[b.id]) return;
+            String(lim[b.id].monitored).split(' ').filter(Boolean).forEach((e) => hot.add(e));
+          });
+        }
+        const base = el('g', {}, g), hotL = el('g', {}, g);
+        dash.data('elements').data.forEach((e) => {
+          if (e.kind === 'tx') return;
+          const list = pts(e.coords).map((q) => [P.x(q[0]), P.y(q[1])]);
+          if (list.length < 2) return;
+          el('path', { d: pathD(list), class: 'ln-el' + (e.kind === 'dc' ? ' ln-dc' : ''), 'stroke-width': KV_WIDTH[e.kv] || 1.1 }, base);
+          if (hot.has(e.id)) el('path', { d: pathD(list), class: 'ln-hot', 'stroke-width': e.kv >= 275 ? 3.2 : 2.6 }, hotL);
+        });
+        const inView = (x, y) => x >= -2 && x <= width + 2 && y >= -2 && y <= H + 2;
+        const marks = el('g', {}, g);
+        const subs = dash.data('stations').data.filter((s) => inView(P.x(s.lon), P.y(s.lat)));
+        subs.forEach((s) => el('circle', { cx: P.x(s.lon).toFixed(1), cy: P.y(s.lat).toFixed(1), r: small ? 1.6 : 2, class: 'ln-stn' }, marks));
+
+        // bubbles
+        const sn = dash.data('stationsNow').data || [];
+        const yy = dash.data('yesterday');
+        const ystations = {};
+        if (yy.status === 'ok' && yy.data.date) yy.data.stations.forEach((s) => { ystations[s.key] = s; });
+        const points = [];
+        sn.forEach((s) => {
+          const x = P.x(s.lon), y = P.y(s.lat);
+          if (x < -10 || x > width + 10 || y < -10 || y > H + 10) return;
+          const yrow = ystations[s.key];
+          if (layer === 'yesterday' && !yrow) return;
+          points.push({ x, y, w: Math.max(1, s.cap), s, yd: yrow });
+        });
+        const scaleW = Math.pow(width / 340, 0.6) * (viewName === 'corridor' ? 1 : 1.3);
+        const k = 0.37 * scaleW;                  // radius per sqrt(MW)
+        const R = 22 * Math.pow(width / 340, 0.5); // how close stations must be to share a bubble
+        const clusters = cluster(points, R).map((c, i) => {
+          const ms = c.members;
+          const sum = (f) => ms.reduce((a, m) => a + f(m), 0);
+          const cap = sum((m) => m.s.cap);
+          const out = {
+            id: viewName + ':' + i, x: c.x, y: c.y, members: ms, cap,
+            mw: sum((m) => m.s.mw), charging: sum((m) => m.s.charging),
+            discount: cap ? sum((m) => m.s.discount * m.s.cap) / cap : 0,
+            possible: sum((m) => (m.yd ? m.yd.possible : 0)), held: sum((m) => (m.yd ? m.yd.held : 0)), neg: sum((m) => (m.yd ? m.yd.neg : 0)),
+          };
+          if (layer === 'now') {
+            out.ring = k * Math.sqrt(out.cap);
+            out.disc = k * Math.sqrt(Math.max(0, out.mw));
+            out.cls = 'gn-' + G.level(out.discount);
+          } else {
+            const ky = k / Math.sqrt(24);           // a day's energy at full capacity fills the capacity ring
+            out.ring = ky * Math.sqrt(out.possible);
+            out.disc = ky * Math.sqrt(out.held);
+            out.cls = 'gn-held';
+          }
+          out.r = Math.max(out.ring, out.disc);
+          return out;
+        });
+        const bubbles = el('g', {}, g);
+        clusters.slice().sort((a, b) => b.r - a.r).forEach((c) => {
+          if (c.ring >= 1) el('circle', { cx: c.x.toFixed(1), cy: c.y.toFixed(1), r: c.ring.toFixed(1), class: 'gn-ring' }, bubbles);
+          if (c.disc >= 0.8) el('circle', { cx: c.x.toFixed(1), cy: c.y.toFixed(1), r: Math.max(1.5, c.disc).toFixed(1), class: 'gn-disc ' + c.cls }, bubbles);
+          // labels may cross a faint capacity ring, but not a filled disc
+          const d = Math.max(c.disc, 4);
+          place.block(c.x - d, c.y - d, 2 * d, 2 * d);
+        });
+        made.clusters = clusters;
+        made.selLayer = el('g', {}, g);
+
+        // labels for the biggest bubbles, where there's room
+        const lab = el('g', {}, g);
+        const value = (c) => (layer === 'now' ? c.mw : c.held);
+        const top = clusters.filter((c) => value(c) >= (layer === 'now' ? 50 : 100)).sort((a, b) => value(b) - value(a)).slice(0, small ? 6 : 12);
+        top.forEach((c) => {
+          const name = c.members.slice().sort((a, b) => b.w - a.w)[0].s.name;
+          const lines = [{ text: name, size: 10.5, bold: true, cls: 'gn-label' },
+            { text: window.lnFmt(value(c)) + (layer === 'now' ? ' MW' : ' MWh held back'), size: 10, cls: 'gn-sublabel' }];
+          const d = c.r + 4;
+          const cands = [{ x: c.x + d, y: c.y + 3, anchor: 'start' }, { x: c.x - d, y: c.y + 3, anchor: 'end' },
+            { x: c.x, y: c.y - d - 12, anchor: 'middle' }, { x: c.x, y: c.y + d + 10, anchor: 'middle' }];
+          const at = place.place(lines, cands);
+          if (at) drawLabel(lab, at, lines);
+        });
+        subs.filter((s) => s.priority <= view.minPri).sort((a, b) => a.priority - b.priority).forEach((s) => {
+          const x = P.x(s.lon), y = P.y(s.lat);
+          const lines = [{ text: s.name, size: 10, cls: 'ln-stnlabel' }];
+          const c = place.place(lines, [{ x: x + 5, y: y + 3.5, anchor: 'start' }, { x: x - 5, y: y + 3.5, anchor: 'end' }]);
+          if (c) drawLabel(lab, c, lines);
+        });
+
+        const shown = clusters.filter((c) => c.x >= 0 && c.x <= width && c.y >= 0 && c.y <= H);
+        const r = G.ivRow(iv) || {};
+        svg.setAttribute('aria-label', layer === 'now'
+          ? 'Map of generation, ' + view.name + ', at ' + (r.nem || '') + ' NEM time on ' + (r.day || '') + ': ' + shown.length + ' areas producing ' + window.lnFmt(shown.reduce((a, c) => a + c.mw, 0)) + ' MW, ' + shown.filter((c) => c.discount >= G.SOME).length + ' of them priced down by network limits.'
+          : 'Map of wind and solar held back yesterday, ' + view.name + ': ' + window.lnFmt(shown.reduce((a, c) => a + c.held, 0)) + ' MWh across ' + shown.length + ' areas.');
+        if (made.selected) {
+          const again = clusters.find((c) => c.id === made.selected);
+          if (again) select(made, again); else select(made, null);
+        } else made.tip.hidden = true;
+      },
+    });
+  })();
+</script>
+
+<script src="update.js?v=1"></script>
+
+<script>
+  (function () {
+    const G = window.gn;
+    function go(delta) {
+      const ivs = G.intervals();
+      if (!ivs.length) return;
+      const i = ivs.findIndex((r) => r.iv === G.iv());
+      const j = Math.min(ivs.length - 1, Math.max(0, i + delta));
+      dash.setParams({ iv: j === ivs.length - 1 ? null : ivs[j].iv });
+    }
+    document.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => go(Number(b.getAttribute('data-step')))));
+    document.querySelectorAll('[data-latest]').forEach((b) => b.addEventListener('click', () => dash.setParams({ iv: null })));
+    document.querySelectorAll('[data-refresh]').forEach((b) => b.addEventListener('click', () => {
+      b.disabled = true;
+      Promise.resolve(dash.checkNow()).then(() => { b.disabled = false; });
+    }));
+    document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => dash.setParams({ view: b.getAttribute('data-view') })));
+    document.querySelectorAll('[data-layer]').forEach((b) => b.addEventListener('click', () => dash.setParams({ layer: b.getAttribute('data-layer') === 'now' ? null : b.getAttribute('data-layer') })));
+    document.querySelectorAll('input[data-draw="g-slider"]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const ivs = G.intervals();
+        const r = ivs[Number(inp.value)];
+        if (r) dash.setParams({ iv: Number(inp.value) === ivs.length - 1 ? null : r.iv });
+      });
+    });
+    dash.onData(() => {
+      const p = dash.params() || {};
+      const view = ['corridor', 'south', 'west', 'tas'].includes(p.view) ? p.view : 'corridor';
+      const layer = p.layer === 'yesterday' ? 'yesterday' : 'now';
+      document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === view)));
+      document.querySelectorAll('[data-layer]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-layer') === layer)));
+      document.getElementById('legend-now').hidden = layer !== 'now';
+      document.getElementById('legend-yesterday').hidden = layer !== 'yesterday';
+      const ivs = G.intervals();
+      const following = !p.iv || !ivs.some((x) => x.iv === p.iv) || p.iv === (ivs[ivs.length - 1] || {}).iv;
+      document.querySelectorAll('[data-latest]').forEach((b) => b.setAttribute('aria-pressed', String(following)));
+      const meta = window.lnMeta();
+      const ago = meta ? window.lnMinutesAgo(meta.latest) : null;
+      document.querySelectorAll('#stale-note').forEach((el) => { el.hidden = !(ago !== null && ago > 35); });
+      document.querySelectorAll('#load-note').forEach((el) => { el.hidden = dash.data('gintervals').status !== 'error' && dash.data('intervals').status !== 'error'; });
+    });
+  })();
+</script>
+</body>
+</html>

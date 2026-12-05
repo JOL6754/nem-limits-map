@@ -39,6 +39,7 @@ from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import gen  # noqa: E402
 import generators_table  # noqa: E402
 import geo_table  # noqa: E402
 import tables  # noqa: E402
@@ -334,6 +335,7 @@ def main():
     wanted_iv = {f"{k[:4]}-{k[4:6]}-{k[6:8]}T{k[8:10]}:{k[10:12]}": k for k in wanted}
 
     gens = {g["duid"]: g for g in generators_table.table()}
+    units = gen.load_units()
     keep = {}
     if prev:
         for r in prev["intervals"]:
@@ -345,16 +347,47 @@ def main():
                     keep[r["iv"]][name].append(r)
     missing = [iv for iv in sorted(wanted_iv, reverse=True) if iv not in keep][:MAX_DOWNLOADS]
     log(f"{len(wanted_iv)} intervals wanted, {len(keep)} kept, {len(missing)} to download.")
+
+    # The generation page's rows: kept from the site's gen.json where they have unit output,
+    # otherwise rebuilt from the interval's DispatchIS and Dispatch_SCADA files.
+    gen_prev = gen.previous(get, args.site_url, log) if prev else None
+    keep_gen = {}
+    if gen_prev:
+        done = {r["iv"] for r in gen_prev.get("gintervals", []) if r.get("scada")}
+        for r in gen_prev.get("units_live", []):
+            if r["iv"] in wanted_iv and r["iv"] in done:
+                keep_gen[r["iv"]] = {"interval": {"iv": r["iv"], "scada": True}, "units": r, "regions": []}
+        for r in gen_prev.get("regions_live", []):
+            if r["iv"] in keep_gen:
+                keep_gen[r["iv"]]["regions"].append(r)
+    need_gen = [iv for iv in sorted(wanted_iv, reverse=True) if iv not in keep_gen][:MAX_DOWNLOADS]
+    scada_files = {}
+    if need_gen:
+        try:
+            scada_files = gen.listing(get, args.source, gen.SCADA_FOLDER, gen.SCADA_RE)
+        except Exception as e:
+            log(f"::warning::Couldn't list the unit output files ({e}); the generation page waits for the next run.")
     failed = 0
-    for iv in missing:
+    for iv in sorted(set(missing) | set(need_gen), reverse=True):
         url = files[wanted_iv[iv]]
         try:
-            rec = read_interval(parse_csv(read_zip(get(url))), gens)
+            t = parse_csv(read_zip(get(url)))
+            if iv in missing:
+                rec = read_interval(t, gens)
+                keep[rec["interval"]["iv"]] = rec
         except Exception as e:
-            failed += 1
+            failed += iv in missing
             log(f"  skipped {url}: {e}")
             continue
-        keep[rec["interval"]["iv"]] = rec
+        if iv in need_gen:
+            scada = None
+            surl = scada_files.get(wanted_iv[iv])
+            if surl:
+                try:
+                    scada = gen.read_scada(read_zip(get(surl)))
+                except Exception as e:
+                    log(f"  no unit output for {iv}: {e}")
+            keep_gen[iv] = gen.interval_rows(iv, t, scada, units)
     if not keep:
         raise SystemExit("No dispatch data could be read.")
     if missing and failed == len(missing) and prev:
@@ -386,6 +419,28 @@ def main():
         "ref": os.environ.get("GITHUB_REF_NAME", "") or "main",
     }
 
+    # Yesterday's curtailment, worked out once a day after AEMO publishes the next-day files.
+    curtail = (gen_prev or {}).get("curtail") or {}
+    yesterday = (now.astimezone(NEM_TZ) - dt.timedelta(days=1)).date()
+    if curtail.get("date") != yesterday.isoformat():
+        try:
+            fresh = gen.curtailment(get, args.source, yesterday, units, log)
+            if fresh:
+                curtail = fresh
+        except Exception as e:
+            log(f"::warning::Couldn't work out yesterday's curtailment ({e}); trying again next run.")
+    gen_ivs = [iv for iv in ivs if iv in keep_gen]
+    genmeta = {"schema": gen.GEN_SCHEMA, "updated": live["meta"]["updated"],
+               "latestScada": max((iv for iv in gen_ivs if keep_gen[iv]["interval"]["scada"]), default=None)}
+    gen_out = {
+        "gintervals": [keep_gen[iv]["interval"] for iv in gen_ivs],
+        "units_live": [keep_gen[iv]["units"] for iv in gen_ivs],
+        "regions_live": [r for iv in gen_ivs for r in keep_gen[iv]["regions"]],
+        "curtail": curtail,
+        "genmeta": genmeta,
+        "meta": genmeta,  # what the next run reads back
+    }
+
     out = args.out
     if os.path.exists(out):
         shutil.rmtree(out)
@@ -393,6 +448,8 @@ def main():
     os.makedirs(os.path.join(out, "data"), exist_ok=True)
     dump(os.path.join(out, "data", "static.json"), static_data(gens))
     dump(os.path.join(out, "data", "live.json"), live)
+    dump(os.path.join(out, "data", "gen.json"), gen_out)
+    dump(os.path.join(out, "data", "units.json"), {"units": gen.unit_rows(units)})
     dump(os.path.join(out, "data", "version.json"), {"latest": live["meta"]["latest"], "updated": live["meta"]["updated"]})
     log(f"Built {len(ivs)} intervals, {live['meta']['earliest']} to {live['meta']['latest']} NEM time; "
         f"{len(live['binding'])} binding rows, {len(seen)} constraints.")

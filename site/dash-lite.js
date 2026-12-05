@@ -4,10 +4,13 @@
 // dash.onData, dash.params, dash.setParams.
 (function () {
   'use strict';
-  var FILES = {
+  // A page can name its own files (and which of them change with each update) before
+  // loading this script.
+  var FILES = window.DASH_FILES || {
     'static.json': ['stations', 'elements', 'geo', 'generators'],
     'live.json': ['intervals', 'flows', 'binding', 'localprices', 'near', 'limits', 'meta'],
   };
+  var LIVE = window.DASH_LIVE || ['live.json'];
   var CHECK_EVERY_MS = 60 * 1000;
   var store = {};
   var status = {};
@@ -81,7 +84,8 @@
       .then(function (r) { if (!r.ok) throw new Error(r.status + ' ' + r.statusText); return r.json(); })
       .then(function (json) {
         FILES[file].forEach(function (id) {
-          store[id] = id === 'meta' ? [json.meta || {}] : (json[id] || []);
+          var v = json[id];
+          store[id] = Array.isArray(v) ? v : (v && typeof v === 'object') ? [v] : [];
           status[id] = 'ok';
           messages[id] = '';
         });
@@ -102,7 +106,7 @@
     return fetch('data/version.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (v) {
-        if (force || !v || v.latest !== version) return load('live.json').then(run);
+        if (force || !v || v.latest !== version) return Promise.all(LIVE.map(load)).then(run);
         run(); // refresh "minutes ago"
       })
       .catch(function () { run(); })

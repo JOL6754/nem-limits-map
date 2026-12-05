@@ -40,7 +40,9 @@ Nothing while the repository is public. GitHub doesn't charge for standard Actio
 - **Between regions.** For Heywood and Murraylink (SA–Victoria), Basslink (Victoria–Tasmania), VIC–NSW and EnergyConnect (SA–NSW), the page shows the flow, the limit each way and the constraint setting it. These are the export and import limits AEMO's dispatch engine reports for each interconnector, worked out with everything else held as dispatched. The table of binding limits is grouped the same way, then southern NSW to Sydney, within Victoria and central-west NSW.
 - **Colours.** Red means at a limit and amber means close. A link between regions is amber from 80% of its current limit, and its label shows the percentage. Any other line is amber when a constraint equation watching it is within 50 of binding, in that equation's own units, so the shading isn't a percentage of the line's rating. AEMO publishes measured flows and ratings for many lines only in its monthly archive, too late for a live map.
 - **Descriptions.** 54 constraints have hand-written descriptions in `builder/tables.py`. Any other constraint is read from its name using AEMO's naming pattern. It's drawn only if its name contains a line number or transformer code that's on the map, and its description says it was read from the name. Names don't always follow the pattern, so treat those descriptions as a guide.
-- **Data.** Data comes from AEMO (NEMweb). This project isn't affiliated with AEMO.
+- **Generation page.** `generation.html` shows the generators along the network: output now (AEMO's 5-minute unit SCADA files), how far binding network limits push their local prices below the regional price (the LOCAL_PRICE table), each region's wind and solar held back now (forecast less dispatched, from REGIONSUM), and yesterday's held-back energy by area (AEMO's next-day dispatch file, read once a day after about 4 am, split using the daily price file). Unit output arrives a few minutes after the dispatch files, so its newest interval can be one behind the main page.
+- **Generator list.** `builder/units.csv` lists about 360 units in SA, Victoria, NSW and Tasmania with their fuel, size and approximate location, from Open Electricity's facility list plus a few recent units from AEMO's registration list. New units won't appear until they're added there.
+- **Data.** Data comes from AEMO (NEMweb). Generator locations come from Open Electricity (openelectricity.org.au). This project isn't affiliated with either.
 
 ## Files
 
@@ -48,7 +50,8 @@ Nothing while the repository is public. GitHub doesn't charge for standard Actio
 - `builder/update.py`: downloads and reads AEMO's files and builds the site. It uses only the Python standard library.
 - `builder/tables.py`: substations, lines, constraint descriptions and the name decoder.
 - `builder/generators_table.py`, `builder/geo_table.py`: generator areas and the map outline.
+- `builder/gen.py`, `builder/units.csv`: the generation page's data and its generator list.
 - `builder/keepalive.py`: the monthly empty commit.
-- `site/`: the page (`index.html`, `dash-lite.js`) and its home-screen icon.
+- `site/`: the pages (`index.html`, `generation.html`), the runtime they share (`dash-lite.js`, `update.js`) and the home-screen icon.
 
 To try it on your own computer: `python3 builder/update.py --out _site --force`, then `python3 -m http.server -d _site` and open http://localhost:8000.
