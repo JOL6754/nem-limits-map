@@ -9,7 +9,12 @@ which trip it guards against.
 
 Line numbers and end points come from Transgrid and AEMO documents (Transgrid
 options evaluation reports, AEMO high-impact outage lists and constraint
-reports) and from WattClarity's notes on the line 6 outage.
+reports) and from WattClarity's notes on the line 6 outage. South Australia's
+275 kV and 132 kV lines follow ElectraNet's network capacity report (2025) and
+transmission annual planning reports; Victoria's follow AusNet's planning
+reports; Tasmania's follow TasNetworks' North West Transmission Developments
+documents. Where a source gave only the area, the route is drawn between the
+nearest named substations.
 
 Constraints not in LIMITS are read from their names by decode(), below.
 """
@@ -84,6 +89,65 @@ STATIONS = {
     "WAD": ("Waddamana", 146.74, -42.12, "TAS", 3),
     "LIA": ("Liapootah", 146.47, -42.30, "TAS", 3),
     "HOB": ("Hobart", 147.30, -42.88, "TAS", 1),
+    "BRN": ("Burnie", 145.88, -41.07, "TAS", 3),
+    "SMT": ("Smithton", 145.12, -40.85, "TAS", 3),
+    # South Australia: Adelaide's northern and eastern substations
+    "PAR": ("Para", 138.69, -34.76, "SA", 2),
+    "MNP": ("Munno Para", 138.70, -34.66, "SA", 3),
+    "TPW": ("Templers West", 138.66, -34.46, "SA", 3),
+    "TKL": ("Tungkillo", 139.08, -34.82, "SA", 3),
+    "CHG": ("Cherry Gardens", 138.66, -35.07, "SA", 3),
+    "ANC": ("Angas Creek", 139.06, -34.53, "SA", 3),
+    # SA mid north and upper north
+    "DVN": ("Davenport", 137.81, -32.46, "SA", 2),
+    "BGM": ("Bungama", 138.09, -33.19, "SA", 3),
+    "BRK": ("Brinkworth", 138.40, -33.69, "SA", 3),
+    "BLW": ("Blyth West", 138.40, -33.84, "SA", 3),
+    "MLK": ("Mt Lock", 138.52, -33.08, "SA", 3),
+    "BLL": ("Belalie", 138.64, -33.18, "SA", 3),
+    "WLL": ("Willalo", 138.86, -33.37, "SA", 3),
+    "CNW": ("Canowie", 138.80, -33.45, "SA", 3),
+    "MKT": ("Mokota", 138.93, -33.62, "SA", 3),
+    "SNT": ("Snowtown", 138.18, -33.77, "SA", 3),
+    "HUM": ("Hummocks", 138.05, -34.12, "SA", 3),
+    "RDH": ("Redhill", 138.22, -33.54, "SA", 3),
+    "MNT": ("Mintaro", 138.73, -33.91, "SA", 3),
+    "WTL": ("Waterloo", 138.88, -33.98, "SA", 3),
+    "WTE": ("Waterloo East", 139.00, -33.99, "SA", 3),
+    # Eyre and Yorke peninsulas
+    "CUL": ("Cultana", 137.57, -32.86, "SA", 3),
+    "YAD": ("Yadnarie", 136.43, -33.64, "SA", 3),
+    "PLN": ("Port Lincoln", 135.84, -34.68, "SA", 2),
+    "ARW": ("Ardrossan West", 137.85, -34.43, "SA", 3),
+    "DAL": ("Dalrymple", 137.74, -34.93, "SA", 3),
+    # Murraylands and the South East
+    "MNM": ("Mannum", 139.30, -34.91, "SA", 3),
+    "MOB": ("Mobilong", 139.26, -35.10, "SA", 3),
+    "KTH": ("Keith", 140.36, -36.10, "SA", 3),
+    "KCG": ("Kincraig", 140.76, -36.96, "SA", 3),
+    "PNW": ("Penola West", 140.78, -37.38, "SA", 3),
+    "SNG": ("Snuggery", 140.42, -37.66, "SA", 3),
+    "MYR": ("Mayurra", 140.37, -37.55, "SA", 3),
+    "BLN": ("Blanche", 140.78, -37.83, "SA", 3),
+    # Victoria
+    "MBT": ("Mount Beauty", 147.17, -36.74, "VIC", 3),
+    "EIL": ("Eildon", 145.91, -37.23, "VIC", 3),
+    "TTS": ("Thomastown", 145.02, -37.68, "VIC", 3),
+    "TRG": ("Terang", 142.92, -38.24, "VIC", 3),
+    "GTS": ("Geelong", 144.35, -38.10, "VIC", 3),
+    "YLN": ("Yallourn", 146.37, -38.18, "VIC", 3),
+    "CBN": ("Cranbourne", 145.30, -38.09, "VIC", 3),
+    "TYB": ("Tyabb", 145.18, -38.26, "VIC", 3),
+    "APD": ("Portland", 141.59, -38.33, "VIC", 3),
+    # NSW: far west, Riverina and the ACT
+    "BKH": ("Broken Hill", 141.47, -31.97, "NSW", 2),
+    "CLY": ("Coleambally", 145.88, -34.80, "NSW", 3),
+    "DEN": ("Deniliquin", 144.96, -35.53, "NSW", 3),
+    "FIN": ("Finley", 145.58, -35.64, "NSW", 3),
+    "YNC": ("Yanco", 146.41, -34.61, "NSW", 3),
+    "GRF": ("Griffith", 146.05, -34.29, "NSW", 3),
+    "WDL": ("Williamsdale", 149.14, -35.57, "NSW", 3),
+    "CMA": ("Cooma", 149.13, -36.24, "NSW", 3),
 }
 
 # id: (name, number, kV, kind, path, interconnector, positive flow follows path?)
@@ -98,8 +162,13 @@ ELEMENTS = {
     # Heywood (V-SA, + = VIC to SA)
     "HEY_SE": ("Heywood – South East", "", 275, "ac", ["HEY", (141.2, -37.95), "SEA"], "V-SA", True),
     "SE_TB": ("South East – Tailem Bend", "", 275, "ac", ["SEA", (140.2, -36.6), "TBD"], "", True),
-    "TB_ADL": ("Tailem Bend – Adelaide", "", 275, "ac", ["TBD", "ADL"], "", True),
-    "RB_ADL": ("Robertstown – Adelaide", "", 275, "ac", ["RBT", (139.1, -34.5), "ADL"], "", True),
+    "TB_CHG": ("Tailem Bend – Cherry Gardens", "", 275, "ac", ["TBD", (139.05, -35.22), "CHG"], "", True),
+    "TB_TKL": ("Tailem Bend – Tungkillo", "", 275, "ac", ["TBD", "TKL"], "", True),
+    "RB_PAR": ("Robertstown – Para", "", 275, "ac", ["RBT", (139.0, -34.42), "PAR"], "", True),
+    "RB_TKL": ("Robertstown – Tungkillo", "", 275, "ac", ["RBT", (139.13, -34.42), "TKL"], "", True),
+    "TKL_PAR": ("Tungkillo – Para", "", 275, "ac", ["TKL", "PAR"], "", True),
+    "PAR_ADL": ("Para – Torrens Island and Magill", "", 275, "ac", ["PAR", "ADL"], "", True),
+    "CHG_ADL": ("Cherry Gardens – Torrens Island", "", 275, "ac", ["CHG", "ADL"], "", True),
     # Murraylink (V-S-MNSP1, + = VIC to SA) and the SA Riverland 132 kV lines
     "MLINK": ("Murraylink (DC)", "", 150, "dc", ["RCL", (141.4, -34.26), "MON"], "V-S-MNSP1", True),
     "MHNW": ("Monash – North West Bend (2 lines)", "", 132, "ac", ["MON", (140.1, -34.17), "NWB"], "", True),
@@ -126,7 +195,8 @@ ELEMENTS = {
     "L63": ("Darlington Point – Wagga", "63", 330, "ac", ["DPT", "WAG"], "", True),
     "L62": ("Wagga – Jindera", "62", 330, "ac", ["WAG", "JIN"], "", True),
     "L9R6": ("Wagga – Wagga North 132 kV", "9R6", 132, "ac", ["WAG", "WGN"], "", True),
-    "L991": ("Wagga North – Murrumburrah – Yass 132 kV", "991", 132, "ac", ["WGN", "MRB", "YAS"], "", True),
+    "L991": ("Wagga North – Murrumburrah 132 kV", "991", 132, "ac", ["WGN", "MRB"], "", True),
+    "L99M": ("Murrumburrah – Yass 132 kV", "99M", 132, "ac", ["MRB", "YAS"], "", True),
     "L993": ("Wagga – Gadara 132 kV", "993", 132, "ac", ["WAG", "GAD"], "", True),
     "L970": ("Burrinjuck – Yass 132 kV", "970", 132, "ac", ["BRJ", "YAS"], "", True),
     "L051": ("Wagga – Lower Tumut", "051", 330, "ac", ["WAG", (147.85, -35.38), "LTU"], "", True),
@@ -137,22 +207,23 @@ ELEMENTS = {
     "LT_YAS": ("Lower Tumut – Yass", "", 330, "ac", ["LTU", (148.58, -35.12), "YAS"], "", True),
     "UT_YAS": ("Upper Tumut – Yass (via Ravine)", "2", 330, "ac", ["UTU", (148.72, -35.42), "YAS"], "", True),
     "UT_CBR": ("Upper Tumut – Canberra", "1", 330, "ac", ["UTU", (148.75, -35.62), "CBR"], "", True),
-    "LT_CBR": ("Lower Tumut – Canberra", "", 330, "ac", ["LTU", (148.7, -35.4), "CBR"], "", True),
+    "LT_CBR": ("Lower Tumut – Canberra", "7", 330, "ac", ["LTU", (148.7, -35.4), "CBR"], "", True),
     # Southern NSW to Sydney
-    "CBR_YAS": ("Canberra – Yass", "", 330, "ac", ["CBR", "YAS"], "", True),
+    "CBR_YAS": ("Canberra – Yass", "9", 330, "ac", ["CBR", "YAS"], "", True),
     "L6": ("Canberra – Capital", "6", 330, "ac", ["CBR", "CAP"], "", True),
-    "CAP_KGV": ("Capital – Kangaroo Valley", "", 330, "ac", ["CAP", (150.0, -34.95), "KGV"], "", True),
-    "KGV_DAP": ("Kangaroo Valley – Dapto", "", 330, "ac", ["KGV", "DAP"], "", True),
+    "CAP_KGV": ("Capital – Kangaroo Valley", "3W", 330, "ac", ["CAP", (150.0, -34.95), "KGV"], "", True),
+    "KGV_DAP": ("Kangaroo Valley – Dapto", "18", 330, "ac", ["KGV", "DAP"], "", True),
     "L5": ("Yass – Marulan", "5", 330, "ac", ["YAS", (149.5, -34.77), "MAR"], "", True),
     "L3L": ("Yass – Collector", "3L", 330, "ac", ["YAS", "COL"], "", True),
     "L4": ("Collector – Marulan", "4", 330, "ac", ["COL", "MAR"], "", True),
-    "YAS_GUL": ("Yass – Gullen Range", "", 330, "ac", ["YAS", "GUL"], "", True),
+    "YAS_GUL": ("Yass – Gullen Range", "3J", 330, "ac", ["YAS", "GUL"], "", True),
+    "RYP": ("Rye Park wind farm connection", "", 330, "ac", [(149.05, -34.795), (148.96, -34.52)], "", True),
     "L61": ("Gullen Range – Bannaby", "61", 330, "ac", ["GUL", "BAN"], "", True),
     "L8": ("Marulan – Dapto", "8", 330, "ac", ["MAR", (150.45, -34.6), "DAP"], "", True),
     "L16": ("Marulan – Avon", "16", 330, "ac", ["MAR", "AVO"], "", True),
     "AVO_SYD": ("Avon – Sydney", "", 330, "ac", ["AVO", "SYD"], "", True),
-    "DAP_SYD": ("Dapto – Sydney", "", 330, "ac", ["DAP", "SYD"], "", True),
-    "BAN_SYD": ("Bannaby – Sydney", "", 330, "ac", ["BAN", "SYD"], "", True),
+    "DAP_SYD": ("Dapto – Sydney South", "11", 330, "ac", ["DAP", "SYD"], "", True),
+    "BAN_SYD": ("Bannaby – Sydney West", "39", 330, "ac", ["BAN", "SYD"], "", True),
     "BAN_MTP": ("Bannaby – Mt Piper", "", 500, "ac", ["BAN", "MTP"], "", True),
     "MTP_SYD": ("Mt Piper – Sydney", "", 500, "ac", ["MTP", "SYD"], "", True),
     "L977": ("Canberra – Queanbeyan 132 kV", "977", 132, "ac", ["CBR", "QBN"], "", True),
@@ -165,11 +236,91 @@ ELEMENTS = {
     "L94T": ("Molong – Orange North 132 kV", "94T", 132, "ac", ["MOL", "ORN"], "", True),
     "L945": ("Molong – Wellington 132 kV", "945", 132, "ac", ["MOL", "WEL"], "", True),
     "L9ML": ("Mt Piper – Crudine Ridge 132 kV", "9ML", 132, "ac", ["MTP", "CRR"], "", True),
+    # SA mid north: four 275 kV routes from Davenport (Port Augusta) to Adelaide and Robertstown
+    "DVN_MLK": ("Davenport – Mt Lock", "", 275, "ac", ["DVN", "MLK"], "", True),
+    "MLK_CNW": ("Mt Lock – Canowie", "", 275, "ac", ["MLK", "CNW"], "", True),
+    "CNW_RBT": ("Canowie – Robertstown", "", 275, "ac", ["CNW", "RBT"], "", True),
+    "DVN_BLL": ("Davenport – Belalie", "", 275, "ac", ["DVN", "BLL"], "", True),
+    "BLL_WLL": ("Belalie – Willalo", "", 275, "ac", ["BLL", "WLL"], "", True),
+    "WLL_MKT": ("Willalo – Mokota", "", 275, "ac", ["WLL", "MKT"], "", True),
+    "MKT_RBT": ("Mokota – Robertstown", "", 275, "ac", ["MKT", "RBT"], "", True),
+    "DVN_BGM": ("Davenport – Bungama", "", 275, "ac", ["DVN", "BGM"], "", True),
+    "BGM_BLW": ("Bungama – Blyth West", "", 275, "ac", ["BGM", "BLW"], "", True),
+    "BLW_MNP": ("Blyth West – Munno Para", "", 275, "ac", ["BLW", "MNP"], "", True),
+    "MNP_PAR": ("Munno Para – Para", "", 275, "ac", ["MNP", "PAR"], "", True),
+    "BLW_PAR": ("Blyth West – Para", "", 275, "ac", ["BLW", (138.49, -34.31), "PAR"], "", True),
+    "DVN_BRK": ("Davenport – Brinkworth", "", 275, "ac", ["DVN", (138.22, -33.12), "BRK"], "", True),
+    "BRK_TPW": ("Brinkworth – Templers West", "", 275, "ac", ["BRK", "TPW"], "", True),
+    "TPW_PAR": ("Templers West – Para", "", 275, "ac", ["TPW", "PAR"], "", True),
+    "DVN_CUL": ("Davenport – Cultana (2 lines)", "", 275, "ac", ["DVN", "CUL"], "", True),
+    # SA 132 kV: mid north, Yorke Peninsula, Eyre Peninsula, Murraylands, South East
+    "BGM_HUM": ("Bungama – Snowtown – Hummocks 132 kV", "", 132, "ac", ["BGM", "SNT", "HUM"], "", True),
+    "HUM_WTL": ("Hummocks – Waterloo 132 kV", "", 132, "ac", ["HUM", (138.5, -34.02), "WTL"], "", True),
+    "WTL_TPW": ("Waterloo – Templers 132 kV", "", 132, "ac", ["WTL", "TPW"], "", True),
+    "WTL_WTE": ("Waterloo – Waterloo East 132 kV", "", 132, "ac", ["WTL", "WTE"], "", True),
+    "WTE_RBT": ("Waterloo East – Robertstown 132 kV (via Morgan–Whyalla pump station 4)", "", 132, "ac", ["WTE", "RBT"], "", True),
+    "MNT_WTL": ("Mintaro – Waterloo 132 kV", "", 132, "ac", ["MNT", "WTL"], "", True),
+    "RDH_BRK": ("Redhill – Brinkworth 132 kV", "", 132, "ac", ["RDH", "BRK"], "", True),
+    "HUM_DAL": ("Hummocks – Ardrossan West – Dalrymple 132 kV", "", 132, "ac", ["HUM", "ARW", "DAL"], "", True),
+    "CUL_YAD": ("Cultana – Yadnarie 132 kV", "", 132, "ac", ["CUL", "YAD"], "", True),
+    "YAD_PLN": ("Yadnarie – Port Lincoln 132 kV", "", 132, "ac", ["YAD", "PLN"], "", True),
+    "PAR_ANC": ("Para – Angas Creek 132 kV", "", 132, "ac", ["PAR", "ANC"], "", True),
+    "MNM_TBD": ("Mannum – Mobilong – Tailem Bend 132 kV", "", 132, "ac", ["MNM", "MOB", "TBD"], "", True),
+    "SEA_MYR": ("South East – Snuggery – Mayurra 132 kV", "", 132, "ac", ["SEA", "SNG", "MYR"], "", True),
+    "SNG_BLN": ("Snuggery – Blanche 132 kV", "", 132, "ac", ["SNG", "BLN"], "", True),
+    "SEA_PNW": ("South East – Penola West 132 kV", "", 132, "ac", ["SEA", "PNW"], "", True),
+    "PNW_TBD": ("Penola West – Kincraig – Keith – Tailem Bend 132 kV", "", 132, "ac", ["PNW", "KCG", "KTH", "TBD"], "", True),
+    # Victoria: Kiewa and Eildon hydro, the south west, Geelong, Latrobe Valley, Portland
+    "DDG_MBT": ("Dederang – Mount Beauty", "", 220, "ac", ["DDG", "MBT"], "", True),
+    "MBT_EIL": ("Mount Beauty – Eildon", "", 220, "ac", ["MBT", (146.55, -37.02), "EIL"], "", True),
+    "EIL_TTS": ("Eildon – Thomastown", "", 220, "ac", ["EIL", (145.45, -37.45), "TTS"], "", True),
+    "SMG_TTS": ("South Morang – Thomastown", "", 220, "ac", ["SMG", "TTS"], "", True),
+    "MLB_TRG": ("Moorabool – Terang", "", 220, "ac", ["MLB", (143.6, -38.22), "TRG"], "", True),
+    "MLB_GTS": ("Moorabool – Geelong", "", 220, "ac", ["MLB", "GTS"], "", True),
+    "YLN_ROW": ("Yallourn – Rowville", "", 220, "ac", ["YLN", (145.8, -38.0), "ROW"], "", True),
+    "YLN_HWD": ("Yallourn – Hazelwood", "", 220, "ac", ["YLN", "HWD"], "", True),
+    "HWD_CBN": ("Hazelwood – Cranbourne", "", 500, "ac", ["HWD", (145.8, -38.2), "CBN"], "", True),
+    "CBN_TYB": ("Cranbourne – Tyabb", "", 220, "ac", ["CBN", "TYB"], "", True),
+    "HEY_APD": ("Heywood – Portland smelter", "", 500, "ac", ["HEY", "APD"], "", True),
+    # NSW: Broken Hill, the south-west 132 kV ring, the ACT and the alpine 132 kV line
+    "X2": ("Buronga – Broken Hill", "X2", 220, "ac", ["BUR", (141.85, -33.2), "BKH"], "", True),
+    "DPT_CLY": ("Darlington Point – Coleambally 132 kV", "", 132, "ac", ["DPT", "CLY"], "", True),
+    "CLY_DEN": ("Coleambally – Deniliquin 132 kV", "", 132, "ac", ["CLY", "DEN"], "", True),
+    "L9R3": ("Deniliquin – Finley 132 kV", "9R3", 132, "ac", ["DEN", "FIN"], "", True),
+    "FIN_WAG": ("Finley – Uranquinty – Wagga 132 kV", "", 132, "ac", ["FIN", (146.6, -35.42), "WAG"], "", True),
+    "L994": ("Wagga – Yanco 132 kV", "994", 132, "ac", ["WAG", (146.9, -34.83), "YNC"], "", True),
+    "DPT_GRF": ("Darlington Point – Griffith 132 kV", "", 132, "ac", ["DPT", "GRF"], "", True),
+    "CBR_WDL": ("Canberra – Williamsdale", "", 330, "ac", ["CBR", (149.12, -35.4), "WDL"], "", True),
+    "QBN_WDL": ("Queanbeyan – Williamsdale 132 kV", "", 132, "ac", ["QBN", "WDL"], "", True),
+    "WDL_CMA": ("Williamsdale – Cooma 132 kV", "", 132, "ac", ["WDL", "CMA"], "", True),
+    "CMA_MUR": ("Cooma – Munyang – Murray 132 kV", "", 132, "ac", ["CMA", (148.42, -36.4), "MUR"], "", True),
+    # Tasmania: north west, west coast, south west and north east
+    "SHF_BRN": ("Sheffield – Burnie", "", 220, "ac", ["SHF", "BRN"], "", True),
+    "BRN_WLN": ("Burnie – Smithton – Woolnorth 110 kV", "", 110, "ac", ["BRN", "SMT", (144.74, -40.79)], "", True),
+    "FAR_REE": ("Farrell – Reece – Granville Harbour", "", 220, "ac", ["FAR", (145.13, -41.73), (145.07, -41.80)], "", True),
+    "FAR_JBT": ("Farrell – John Butters", "", 220, "ac", ["FAR", (145.53, -42.12)], "", True),
+    "HOB_GOR": ("Chapel Street (Hobart) – Gordon", "", 220, "ac", ["HOB", (146.6, -42.86), (145.98, -42.73)], "", True),
+    "HAD_MRO": ("Launceston – Scottsdale – Derby – Musselroe 110 kV", "", 110, "ac",
+                ["HAD", (147.52, -41.16), (147.80, -41.15), (148.01, -40.78)], "", True),
     # Transformers (drawn as rings at their station)
     "BUTX": ("Buronga transformers", "", 330, "tx", ["BUR"], "", True),
     "YSTX": ("Yass 330/132 kV transformers", "", 330, "tx", ["YAS"], "", True),
     "WETX": ("Wemen transformer", "", 220, "tx", ["WEM"], "", True),
     "SETX": ("South East transformers", "", 275, "tx", ["SEA"], "", True),
+    "DVTX": ("Davenport transformers", "", 275, "tx", ["DVN"], "", True),
+    "BRTX": ("Brinkworth 275/132 kV transformers", "", 275, "tx", ["BRK"], "", True),
+    "BGTX": ("Bungama 275/132 kV transformer", "", 275, "tx", ["BGM"], "", True),
+    "RBTX": ("Robertstown 275/132 kV transformers", "", 275, "tx", ["RBT"], "", True),
+    "TBTX": ("Tailem Bend transformers", "", 275, "tx", ["TBD"], "", True),
+    "TPWTX": ("Templers West 275/132 kV transformers", "", 275, "tx", ["TPW"], "", True),
+    "DDTX": ("Dederang 330/220 kV transformers", "", 330, "tx", ["DDG"], "", True),
+    "SMTX": ("South Morang 330/220 kV transformers", "", 330, "tx", ["SMG"], "", True),
+    "GNTX": ("Glenrowan transformers", "", 220, "tx", ["GLN"], "", True),
+    "TGTX": ("Terang transformers", "", 220, "tx", ["TRG"], "", True),
+    "HWTX": ("Hazelwood 500/220 kV transformers", "", 500, "tx", ["HWD"], "", True),
+    "DPTX": ("Darlington Point 330/132 kV transformers", "", 330, "tx", ["DPT"], "", True),
+    "BHTX": ("Broken Hill transformers", "", 220, "tx", ["BKH"], "", True),
+    "PKTX": ("Parkes transformers", "", 132, "tx", ["PKS"], "", True),
     # Basslink (T-V-MNSP1, + = TAS to VIC) and the Latrobe Valley lines it feeds
     "BASSLINK": ("Basslink (DC)", "", 400, "dc", ["GTN", (146.93, -40.8), (147.06, -39.6), (147.10, -38.42), "LYA"], "T-V-MNSP1", True),
     "LYA_HWD": ("Loy Yang – Hazelwood", "", 500, "ac", ["LYA", "HWD"], "", True),
@@ -209,7 +360,8 @@ G_SOUTH, G_IC, G_WEST, G_VIC, G_CW, G_MARKET, G_ELSE = (
 # Links between regions; the limits above are regrouped onto them below.
 G_SANSW, G_VICNSW, G_SAVIC, G_VICTAS = (
     "SA–NSW (EnergyConnect)", "Victoria–NSW", "SA–Victoria", "Victoria–Tasmania (Basslink)")
-GROUP_ORDER = [G_SAVIC, G_VICTAS, G_VICNSW, G_SANSW, G_SOUTH, G_VIC, G_CW, G_MARKET, G_ELSE]
+G_SA = "Within SA"
+GROUP_ORDER = [G_SAVIC, G_VICTAS, G_VICNSW, G_SANSW, G_SOUTH, G_SA, G_VIC, G_CW, G_MARKET, G_ELSE]
 VNI = IC_ELEMENTS["VIC1-NSW1"]
 LIMITS = {
     "N::N_CNCW_2": (G_SOUTH, "stability, line 6 out",
@@ -364,7 +516,26 @@ for _g, _ids in REGROUP.items():
 # Short names for labels on the map (numbered lines are labelled "Line <number>").
 SHORT = {"BUTX": "Buronga TX", "YSTX": "Yass TX", "WETX": "Wemen TX", "SETX": "South East TX",
          "MHNW": "Monash–NWB 132 kV", "NWRB": "NWB–Robertstown 132 kV", "HEY_SE": "Heywood",
-         "MLINK": "Murraylink", "BASSLINK": "Basslink"}
+         "MLINK": "Murraylink", "BASSLINK": "Basslink",
+         "DVTX": "Davenport TX", "BRTX": "Brinkworth TX", "BGTX": "Bungama TX", "RBTX": "Robertstown TX",
+         "TBTX": "Tailem Bend TX", "TPWTX": "Templers West TX", "DDTX": "Dederang TX",
+         "SMTX": "South Morang TX", "GNTX": "Glenrowan TX", "TGTX": "Terang TX", "HWTX": "Hazelwood TX",
+         "DPTX": "Darlington Point TX", "BHTX": "Broken Hill TX", "PKTX": "Parkes TX",
+         "PAR_ADL": "Para–Torrens Island", "CHG_ADL": "Cherry Gardens–Torrens Island",
+         "DVN_CUL": "Davenport–Cultana", "BGM_HUM": "Bungama–Hummocks 132 kV",
+         "HUM_WTL": "Hummocks–Waterloo 132 kV", "WTL_TPW": "Waterloo–Templers 132 kV",
+         "WTL_WTE": "Waterloo–Waterloo East 132 kV", "WTE_RBT": "Waterloo East–Robertstown 132 kV",
+         "MNT_WTL": "Mintaro–Waterloo 132 kV", "RDH_BRK": "Redhill–Brinkworth 132 kV",
+         "HUM_DAL": "Hummocks–Dalrymple 132 kV", "CUL_YAD": "Cultana–Yadnarie 132 kV",
+         "YAD_PLN": "Yadnarie–Port Lincoln 132 kV", "PAR_ANC": "Para–Angas Creek 132 kV",
+         "MNM_TBD": "Mannum–Tailem Bend 132 kV", "SEA_MYR": "South East–Mayurra 132 kV",
+         "SNG_BLN": "Snuggery–Blanche 132 kV", "SEA_PNW": "South East–Penola West 132 kV",
+         "PNW_TBD": "Penola West–Tailem Bend 132 kV", "FIN_WAG": "Finley–Wagga 132 kV",
+         "DPT_CLY": "Darlington Point–Coleambally 132 kV", "CLY_DEN": "Coleambally–Deniliquin 132 kV",
+         "DPT_GRF": "Darlington Point–Griffith 132 kV", "QBN_WDL": "Queanbeyan–Williamsdale 132 kV",
+         "WDL_CMA": "Williamsdale–Cooma 132 kV", "CMA_MUR": "Cooma–Murray 132 kV",
+         "BRN_WLN": "Burnie–Woolnorth 110 kV", "FAR_REE": "Farrell–Reece", "HOB_GOR": "Hobart–Gordon",
+         "HAD_MRO": "Launceston–Musselroe 110 kV", "HEY_APD": "Heywood–Portland"}
 
 
 def coords(path):
@@ -418,9 +589,23 @@ KIND_WORD = {">": "thermal", ">>": "thermal", "^": "voltage", "^^": "voltage", "
 KIND_PHRASE = {"thermal": "thermal limit", "voltage": "voltage-stability limit", "stability": "transient-stability limit"}
 NAME_RE = re.compile(r"^([NVSQT]{1,3})(>>|>|\^\^|\^|::|:)(.+)$")
 
-# Line numbers drawn on the map. "1" and "2" are left out because names often
-# end in a variant number.
-NUMBER_TO_ELEMENT = {v[1]: k for k, v in ELEMENTS.items() if v[1] and v[1] not in ("1", "2", "67/68")}
+# Line numbers drawn on the map ("67/68" names two lines; "07" is line 7). Bare one- and
+# two-digit numbers are matched only in names that involve NSW, where lines are numbered;
+# elsewhere a trailing number is usually a variant.
+NUMBER_TO_ELEMENT = {}
+for _k, _v in ELEMENTS.items():
+    for _n in filter(None, _v[1].split("/")):
+        NUMBER_TO_ELEMENT.setdefault(_n, _k)
+        if len(_n) == 1:
+            NUMBER_TO_ELEMENT.setdefault("0" + _n, _k)
+
+
+def _number(token, nsw):
+    if token in NUMBER_TO_ELEMENT and (nsw or not token.isdigit() or len(token) >= 3):
+        return NUMBER_TO_ELEMENT[token]
+    return ""
+
+
 TX_CODES = {k: k for k, v in ELEMENTS.items() if v[3] == "tx"}
 # Short codes that name an interconnector in constraint names.
 CODE_TO_ELEMENT = {"BL": "BASSLINK", "HY": "HEY_SE", "ML": "MLINK"}
@@ -434,35 +619,134 @@ for _k, _v in ELEMENTS.items():
     for _a, _b in zip(_ends, _ends[1:]):
         PAIR_TO_ELEMENT.setdefault(frozenset((_a, _b)), _k)
 
+# Two-letter station codes AEMO strings together in constraint names, e.g. BRTW =
+# Brinkworth – Templers West, NWRB1 = North West Bend – Robertstown No. 1, HOMRKM =
+# Horsham – Murra Warra – Kiamal. Each code names drawn stations or, for a pump station or
+# wind farm switching station that isn't drawn, the drawn line it sits on (an element id).
+# The same letters can mean different places in different regions, so each region has its
+# own table and the constraint's own region is tried first.
+CODES = {
+    "S": {"DV": "DVN", "LK": "MLK", "CN": "CNW", "BL": "BLL", "WL": "WLL", "MK": "MKT", "RB": "RBT",
+          "BG": "BGM", "BW": "BLW", "MP": "MNP", "PA": "PAR", "BR": "BRK", "TW": "TPW", "TP": "TPW",
+          "WT": "WTL", "WE": "WTE", "MN": "MNT", "HU": "HUM", "ST": "SNT", "RH": "RDH", "TU": "TKL",
+          "TB": "TBD", "CG": "CHG", "MO": "MOB", "MA": "MNM", "AC": "ANC", "SE": "SEA", "SG": "SNG",
+          "MY": "MYR", "BN": "BLN", "PW": "PNW", "NW": "NWB", "NWB": "NWB", "MH": "MON", "PL": "PLN",
+          "YD": "YAD", "DL": "DAL", "AW": "ARW", "HY": "HEY",
+          "MW1": "NWRB", "MWP1": "NWRB", "MW3": "NWRB", "MWP3": "NWRB",
+          "MW4": "WTE_RBT", "MWP4": "WTE_RBT", "MP4": "WTE_RBT"},
+    "V": {"HY": "HEY", "SE": "SEA", "ML": "MLB", "SY": "MEL", "SM": "SMG", "DD": "DDG", "MS": "MUR",
+          "WO": "WOD", "RC": "RCL", "BU": "BUR HOR_BAL", "WE": "WEM", "KG": "KER", "BE": "BEN",
+          "BA": "BAL", "HO": "HOR", "SH": "SHE", "GN": "GLN", "TG": "TRG", "GT": "GTS", "RO": "ROW",
+          "HW": "HWD", "LY": "LYA", "YP": "YLN", "CB": "CBN", "MB": "MBT", "EP": "EIL", "TT": "TTS",
+          "KM": "RCL_HOR", "MR": "RCL_HOR", "KO": "WEM_KER", "CW": "HOR_BAL", "AR": "HOR_BAL",
+          "WB": "HOR_BAL", "EL": "BAL_MLB"},
+    "N": {"CL": "CLY", "DP": "DPT", "BU": "BUR", "UT": "UTU", "LT": "LTU", "MS": "MUR", "YS": "YAS",
+          "WG": "WAG", "DD": "DDG"},
+}
+# Stations on each drawn line, and every pair of stations that share a line (neighbours first).
+_ON_LINE = {k: [p for p in v[4] if isinstance(p, str)] for k, v in ELEMENTS.items() if v[3] != "tx"}
+PAIR_ANY = dict(PAIR_TO_ELEMENT)
+for _k, _ends in _ON_LINE.items():
+    for _i, _a in enumerate(_ends):
+        for _b in _ends[_i + 2:]:
+            PAIR_ANY.setdefault(frozenset((_a, _b)), _k)
+for _codes in CODES.values():
+    for _c, _anchors in _codes.items():
+        _bad = [a for a in _anchors.split() if a not in STATIONS and a not in _ON_LINE]
+        assert not _bad, f"station code {_c} points at unknown {_bad}"
+
+
+def _split_codes(t, table):
+    """'NWRB1' -> ['NW', 'RB']; [] if any part isn't a known code. Circuit numbers are skipped."""
+    out, i = [], 0
+    while i < len(t):
+        if t[i].isdigit():
+            i += 1
+            continue
+        for n in (4, 3, 2):
+            c = t[i:i + n]
+            if len(c) == n and c in table:
+                out.append(c)
+                i += n
+                break
+        else:
+            return []
+    return out
+
+
+def _link(a, b):
+    """The drawn line joining two codes' anchors, or ''."""
+    sa = [x for x in a if x in STATIONS]
+    sb = [x for x in b if x in STATIONS]
+    ea = [x for x in a if x in _ON_LINE]
+    eb = [x for x in b if x in _ON_LINE]
+    for x in sa:
+        for y in sb:
+            if frozenset((x, y)) in PAIR_ANY:
+                return PAIR_ANY[frozenset((x, y))]
+    for e in ea:
+        if e in eb or any(y in _ON_LINE[e] for y in sb):
+            return e
+    for e in eb:
+        if any(x in _ON_LINE[e] for x in sa):
+            return e
+    return ""
+
+
+def _chain(token, regions):
+    """Drawn lines named by a run of station codes, e.g. RCWEKG -> Red Cliffs–Wemen, Wemen–Kerang."""
+    t = re.sub(r"-T\d*$", "", token.upper()).split("-")[0]
+    for r in regions:
+        table = CODES.get(r)
+        if not table:
+            continue
+        codes = _split_codes(t, table)
+        found = [e for e in (_link(table[a].split(), table[b].split()) for a, b in zip(codes, codes[1:])) if e]
+        if found:
+            return found
+    return []
+
 # Which group a drawn element belongs to, for limits read from their names.
 _SOUTH = ("L051 L64 LT_YAS UT_YAS UT_CBR LT_CBR CBR_YAS L6 CAP_KGV KGV_DAP L5 L3L L4 "
-          "YAS_GUL L61 L8 L16 AVO_SYD DAP_SYD BAN_SYD L977 L9R6 L991 L993 L970 YSTX").split()
-_SANSW = "PEC_DW PEC_DB PEC_BB PEC_RB BUTX X5 L0X1 L63".split()
-_VICNSW = "DDG_MUR L060 L62 L65 L66 SMG_DDG DDG_WOD".split()
-_SAVIC = "HEY_SE MHNW NWRB MLINK SETX SE_TB TB_ADL RB_ADL".split()
-_VICTAS = "BASSLINK GTN_SHF SHF_FAR GTN_PAL SHF_PAL PAL_WAD WAD_LIA FAR_LIA LIA_HOB PAL_HOB".split()
+          "YAS_GUL L61 L8 L16 AVO_SYD DAP_SYD BAN_SYD L977 L9R6 L991 L99M L993 L970 YSTX "
+          "CBR_WDL QBN_WDL WDL_CMA CMA_MUR RYP").split()
+_SANSW = ("PEC_DW PEC_DB PEC_BB PEC_RB BUTX X5 L0X1 L63 X2 BHTX DPTX DPT_CLY CLY_DEN L9R3 FIN_WAG "
+          "L994 DPT_GRF").split()
+_VICNSW = "DDG_MUR L060 L62 L65 L66 SMG_DDG DDG_WOD DDTX SMTX".split()
+_SAVIC = "HEY_SE MHNW NWRB MLINK SETX SE_TB TB_CHG TB_TKL".split()
+_SA = ("RB_PAR RB_TKL TKL_PAR PAR_ADL CHG_ADL DVN_MLK MLK_CNW CNW_RBT DVN_BLL BLL_WLL WLL_MKT MKT_RBT "
+       "DVN_BGM BGM_BLW BLW_MNP MNP_PAR BLW_PAR DVN_BRK BRK_TPW TPW_PAR DVN_CUL BGM_HUM HUM_WTL "
+       "WTL_TPW WTL_WTE WTE_RBT MNT_WTL RDH_BRK HUM_DAL CUL_YAD YAD_PLN PAR_ANC MNM_TBD SEA_MYR "
+       "SNG_BLN SEA_PNW PNW_TBD DVTX BRTX BGTX RBTX TBTX TPWTX").split()
+_VICTAS = ("BASSLINK GTN_SHF SHF_FAR GTN_PAL SHF_PAL PAL_WAD WAD_LIA FAR_LIA LIA_HOB PAL_HOB "
+           "SHF_BRN BRN_WLN FAR_REE FAR_JBT HOB_GOR HAD_MRO").split()
 _VIC = ("HEY_MLB MLB_MEL MEL_SMG RCL_WEM WEM_KER KER_BEN RCL_HOR HOR_BAL BAL_MLB BEN_BAL "
-        "BEN_DDG WETX LYA_HWD HWD_ROW HWD_SMG ROW_MEL").split()
-_CW = "L72 WOL_WEL WOL_MTP L94P L94K L94T L945 L9ML BAN_MTP MTP_SYD".split()
+        "BEN_DDG WETX LYA_HWD HWD_ROW HWD_SMG ROW_MEL DDG_MBT MBT_EIL EIL_TTS SMG_TTS MLB_TRG "
+        "MLB_GTS YLN_ROW YLN_HWD HWD_CBN CBN_TYB HEY_APD GNTX TGTX HWTX").split()
+_CW = "L72 WOL_WEL WOL_MTP L94P L94K L94T L945 L9ML BAN_MTP MTP_SYD PKTX".split()
 ELEMENT_GROUP = {}
 for _g, _ids in ((G_SOUTH, _SOUTH), (G_SANSW, _SANSW), (G_VICNSW, _VICNSW), (G_SAVIC, _SAVIC),
-                 (G_VICTAS, _VICTAS), (G_VIC, _VIC), (G_CW, _CW)):
+                 (G_SA, _SA), (G_VICTAS, _VICTAS), (G_VIC, _VIC), (G_CW, _CW)):
     for _i in _ids:
         ELEMENT_GROUP[_i] = _g
+_UNGROUPED = sorted(set(ELEMENTS) - set(ELEMENT_GROUP))
+assert not _UNGROUPED, f"elements without a group: {_UNGROUPED}"
 LINK_GROUP = {frozenset(("SA1", "VIC1")): G_SAVIC, frozenset(("VIC1", "NSW1")): G_VICNSW,
               frozenset(("SA1", "NSW1")): G_SANSW, frozenset(("TAS1", "VIC1")): G_VICTAS}
 
 
-def _element(token):
+def _element(token, regions=("S", "V", "N"), nsw=False):
     token = token.upper()
-    if token in NUMBER_TO_ELEMENT:
-        return NUMBER_TO_ELEMENT[token]
+    num = _number(token, nsw)
+    if num:
+        return num
     if token in CODE_TO_ELEMENT:
         return CODE_TO_ELEMENT[token]
     for code in TX_CODES:
         if token.startswith(code):
             return code
-    return ""
+    chain = _chain(token, regions)
+    return chain[0] if chain else ""
 
 
 def _pairs(tokens):
@@ -477,7 +761,7 @@ def _pairs(tokens):
 
 def _label(eid):
     num = ELEMENTS[eid][1]
-    return f"line {num}" if num else ELEMENTS[eid][0]
+    return f"line {num}" if num else SHORT.get(eid, ELEMENTS[eid][0])
 
 
 def _named(eid):
@@ -538,24 +822,38 @@ def decode(cid):
     region, sym, rest = m.groups()
     r1 = region[0]
     kind = KIND_WORD[sym]
-    tokens = [t for t in re.split(r"[_-]+", rest) if t]
+    # parts are separated by "_"; a "-" splits off a region letter (Q-NIL) but otherwise belongs
+    # to its part (HUBG-T is the Hummocks–Bungama tee, SE62-60 a South East bus section)
+    tokens = []
+    for piece in filter(None, rest.split("_")):
+        head, _, tail = piece.partition("-")
+        tokens += [head] + [t for t in tail.split("-") if t] if tail and head in REGION_WORD else [piece]
     r2 = ""
     if len(tokens) > 1 and tokens[0] in REGION_WORD:
         r2, tokens = tokens[0], tokens[1:]  # second region, e.g. V^^N_NIL_1
+    regions = [r1] + ([r2] if r2 and r2 != r1 else [])
+    regions += [r for r in ("S", "V", "N") if r not in regions]
+    nsw = "N" in (r1, r2)
+
+    def el(token):
+        return _element(token, regions, nsw)
+
     outage_tok = tokens[0] if tokens else ""
-    outage = "" if outage_tok.upper() == "NIL" else _element(outage_tok)
+    outage = "" if outage_tok.upper() == "NIL" else el(outage_tok)
     mon_tok = tokens[1] if len(tokens) > 1 else ""
     trip_tok = tokens[2] if len(tokens) > 2 else ""
+    if mon_tok.upper() == "NIL" and trip_tok:
+        mon_tok, trip_tok = trip_tok, ""  # S>NIL_NIL_MHNW2: nothing out, no trip, watches MHNW2
     monitored = trip = ""
     if kind == "thermal":
         # the pattern puts the watched line first and the trip second
-        monitored = _element(mon_tok) if mon_tok else ""
-        trip = _element(trip_tok) if trip_tok else ""
+        monitored = el(mon_tok) if mon_tok else ""
+        trip = el(trip_tok) if trip_tok else ""
         if not monitored:
             pairs = _pairs(tokens[1:])
             monitored = pairs[0] if pairs else ""
     else:
-        links = [e for e in (_element(t) for t in tokens) if e and ELEMENTS[e][5]]
+        links = [e for e in (el(t) for t in tokens) if e and ELEMENTS[e][5]]
         monitored = links[0] if links else ""
     if trip == monitored:
         trip = ""

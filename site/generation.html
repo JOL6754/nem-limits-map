@@ -173,6 +173,7 @@
       <h2>Generation by area</h2>
       <div class="ln-row" role="group" aria-label="Map view">
         <button class="ln-chip" type="button" data-view="corridor" aria-pressed="true">SA to Sydney</button>
+        <button class="ln-chip" type="button" data-view="sa" aria-pressed="false">South Australia</button>
         <button class="ln-chip" type="button" data-view="south" aria-pressed="false">Wagga to Sydney</button>
         <button class="ln-chip" type="button" data-view="west" aria-pressed="false">SA and Murraylink</button>
         <button class="ln-chip" type="button" data-view="tas" aria-pressed="false">Victoria and Tasmania</button>
@@ -560,13 +561,14 @@
     const NS = 'http://www.w3.org/2000/svg';
     const G = window.gn;
     const VIEWS = {
-      corridor: { lon0: 137.9, lon1: 151.4, lat0: -39.7, lat1: -32.1, minPri: 1, name: 'SA to Sydney' },
+      corridor: { lon0: 137.45, lon1: 151.4, lat0: -39.7, lat1: -31.8, minPri: 1, name: 'SA to Sydney' },
+      sa: { lon0: 135.6, lon1: 141.3, lat0: -38.2, lat1: -32.15, minPri: 3, name: 'South Australia' },
       south: { lon0: 146.7, lon1: 151.25, lat0: -36.45, lat1: -33.2, minPri: 3, name: 'Wagga to Sydney' },
       west: { lon0: 138.3, lon1: 144.0, lat0: -35.9, lat1: -33.3, minPri: 3, name: 'SA and Murraylink' },
       tas: { lon0: 141.3, lon1: 149.3, lat0: -43.75, lat1: -35.75, minPri: 3, name: 'Victoria and Tasmania' },
     };
     const MAX_H = 680;
-    const KV_WIDTH = { 500: 2.4, 400: 2, 330: 1.7, 275: 1.5, 220: 1.3, 150: 1.4, 132: 0.9 };
+    const KV_WIDTH = { 500: 2.4, 400: 2, 330: 1.7, 275: 1.5, 220: 1.3, 150: 1.4, 132: 0.9, 110: 0.8 };
 
     function el(tag, attrs, parent) {
       const n = document.createElementNS(NS, tag);
@@ -820,7 +822,7 @@
         const inView = (x, y) => x >= -2 && x <= width + 2 && y >= -2 && y <= H + 2;
         const marks = el('g', {}, g);
         const subs = dash.data('stations').data.filter((s) => inView(P.x(s.lon), P.y(s.lat)));
-        subs.forEach((s) => el('circle', { cx: P.x(s.lon).toFixed(1), cy: P.y(s.lat).toFixed(1), r: small ? 1.6 : 2, class: 'ln-stn' }, marks));
+        subs.forEach((s) => el('circle', { cx: P.x(s.lon).toFixed(1), cy: P.y(s.lat).toFixed(1), r: s.priority > view.minPri + 1 ? 1.2 : small ? 1.6 : 2, class: 'ln-stn' }, marks));
 
         // bubbles
         const sn = dash.data('stationsNow').data || [];
@@ -936,7 +938,7 @@
     });
     dash.onData(() => {
       const p = dash.params() || {};
-      const view = ['corridor', 'south', 'west', 'tas'].includes(p.view) ? p.view : 'corridor';
+      const view = ['corridor', 'sa', 'south', 'west', 'tas'].includes(p.view) ? p.view : 'corridor';
       const layer = p.layer === 'yesterday' ? 'yesterday' : 'now';
       document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === view)));
       document.querySelectorAll('[data-layer]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-layer') === layer)));

@@ -204,6 +204,7 @@
       <h2 id="map-heading">Lines at their limit now</h2>
       <div class="ln-row" role="group" aria-label="Map view">
         <button class="ln-chip" type="button" data-view="corridor" aria-pressed="true">SA to Sydney</button>
+        <button class="ln-chip" type="button" data-view="sa" aria-pressed="false">South Australia</button>
         <button class="ln-chip" type="button" data-view="south" aria-pressed="false">Wagga to Sydney</button>
         <button class="ln-chip" type="button" data-view="west" aria-pressed="false">SA and Murraylink</button>
         <button class="ln-chip" type="button" data-view="tas" aria-pressed="false">Victoria and Tasmania</button>
@@ -274,7 +275,7 @@
     <p>A GitHub Actions job downloads AEMO's newest DispatchIS files from NEMweb (Reports/Current/DispatchIS_Reports), reads the regional prices, interconnector flows, binding constraint equations and local price adjustments, and republishes this page. Data: AEMO. This page isn't affiliated with AEMO.</p>
     <ul>
       <li>Each limit is a constraint equation from AEMO's dispatch files. Where the map draws one, red marks the line or transformer it monitors and violet dashes mark a line it assumes is out of service.</li>
-      <li>About 85 lines, transformers and links are drawn, from SA to Sydney and across Bass Strait to Hobart. NSW line numbers and end points come from Transgrid and AEMO documents; Victoria's and Tasmania's main paths are drawn in outline. Substations are placed to within about 10–20 km and routes are schematic.</li>
+      <li>About 165 lines, transformers and links are drawn: SA's 275 kV and main 132 kV network, Victoria outside Melbourne, NSW from Broken Hill and the Riverina to Sydney and the ACT, and Tasmania. North of Sydney isn't drawn. Line numbers and end points come from Transgrid, ElectraNet, AusNet, TasNetworks and AEMO documents. Substations are placed to within about 10–20 km and routes are schematic.</li>
       <li>54 limits have hand-written descriptions. Any other limit is read from its name using AEMO's naming pattern. It's drawn only if its name contains a line number or transformer code drawn here, and its description says it was read from the name. Names don't always follow the pattern, so treat those as a guide.</li>
       <li>Local price is the regional price plus AEMO's local price adjustment for that generator. The figure for EnergyConnect's NSW end is the median over generators near Buronga, Balranald, the Riverina, Wagga and far west NSW.</li>
       <li>Each link's limits are the export and import limits AEMO's dispatch engine reports for it, with the constraints that set them (EXPORTLIMIT, IMPORTLIMIT, EXPORTGENCONID and IMPORTGENCONID in the INTERCONNECTORRES table). They're worked out with everything else held at its dispatched value. A limit below zero means the link must carry at least that much the other way.</li>
@@ -291,7 +292,7 @@
     defaultIv: null,
     swAreas: ['Balranald area, NSW', 'Riverina, NSW', 'Wagga area, NSW', 'Far west NSW'],
     southGroup: 'Southern NSW to Sydney',
-    groupOrder: ['SA–Victoria', 'Victoria–Tasmania (Basslink)', 'Victoria–NSW', 'SA–NSW (EnergyConnect)', 'Southern NSW to Sydney', 'Within Victoria', 'Central-west NSW', 'Market rules', 'Elsewhere (not mapped)'],
+    groupOrder: ['SA–Victoria', 'Victoria–Tasmania (Basslink)', 'Victoria–NSW', 'SA–NSW (EnergyConnect)', 'Southern NSW to Sydney', 'Within SA', 'Within Victoria', 'Central-west NSW', 'Market rules', 'Elsewhere (not mapped)'],
     linkOrder: ['V-SA', 'V-S-MNSP1', 'T-V-MNSP1', 'VIC1-NSW1', 'NSW1-SA1'],
     closeGap: 50,   // a line is amber when a limit on it is within this much of binding (equation units)
     closePct: 80,   // a link is amber from this share of its limit
@@ -657,13 +658,14 @@
   (function () {
     const NS = 'http://www.w3.org/2000/svg';
     const VIEWS = {
-      corridor: { lon0: 137.9, lon1: 151.4, lat0: -39.7, lat1: -32.1, minPri: 1, name: 'SA to Sydney' },
+      corridor: { lon0: 137.45, lon1: 151.4, lat0: -39.7, lat1: -31.8, minPri: 1, name: 'SA to Sydney' },
+      sa: { lon0: 135.6, lon1: 141.3, lat0: -38.2, lat1: -32.15, minPri: 3, name: 'South Australia' },
       south: { lon0: 146.7, lon1: 151.25, lat0: -36.45, lat1: -33.2, minPri: 3, name: 'Wagga to Sydney' },
       west: { lon0: 138.3, lon1: 144.0, lat0: -35.9, lat1: -33.3, minPri: 3, name: 'SA and Murraylink' },
       tas: { lon0: 141.3, lon1: 149.3, lat0: -43.75, lat1: -35.75, minPri: 3, name: 'Victoria and Tasmania' },
     };
     const MAX_H = 680;
-    const KV_WIDTH = { 500: 2.6, 400: 2.2, 330: 1.9, 275: 1.6, 220: 1.4, 150: 1.6, 132: 1.0 };
+    const KV_WIDTH = { 500: 2.6, 400: 2.2, 330: 1.9, 275: 1.6, 220: 1.4, 150: 1.6, 132: 1.0, 110: 0.9 };
 
     function el(tag, attrs, parent) {
       const n = document.createElementNS(NS, tag);
@@ -1034,7 +1036,8 @@
         Object.values(stations).forEach((s) => {
           const x = P.x(s.lon), y = P.y(s.lat);
           if (!inView(x, y)) return;
-          el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: small ? 2 : 2.4, class: 'ln-stn' }, marks);
+          // minor substations get a smaller dot in the overview, so the lines carry the picture
+          el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: s.priority > view.minPri + 1 ? 1.4 : small ? 2 : 2.4, class: 'ln-stn' }, marks);
           place.block(x - 3, y - 3, 6, 6, true);
         });
         // interconnector arrows
@@ -1170,7 +1173,7 @@
     });
     dash.onData(() => {
       const p = dash.params() || {};
-      const view = ['corridor', 'south', 'west', 'tas'].includes(p.view) ? p.view : 'corridor';
+      const view = ['corridor', 'sa', 'south', 'west', 'tas'].includes(p.view) ? p.view : 'corridor';
       document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === view)));
       const iv = window.lnIv();
       const ivsNow = window.lnIntervals();
