@@ -1,0 +1,13 @@
+name: Temporary data probe
+on:
+  push:
+    branches: [probe-data]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 builder/probe_tmp.py
