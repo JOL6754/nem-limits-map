@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Live network map</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<style>
+  :root {
+    --color-fg: #191919; --color-fg-muted: #666666; --color-bg: #ffffff; --color-panel: #f6f6f4; --color-border-line: #e3e3e0;
+    --cds-surface-popover: #ffffff; --cds-border: #dddddd; --cds-text-secondary: #666666;
+    --color-warn: #b77d00;
+    --nm-hot: #e03131; --nm-close: #f08c00; --nm-out: #9c36b5;
+    --nm-500: #2c3e7a; --nm-330: #2f6fb6; --nm-275: #16867f; --nm-220: #4f8a3a; --nm-132: #868e96; --nm-110: #a5abb2;
+    --font-anthropic-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --font-anthropic-serif: Georgia, 'Times New Roman', serif;
+    --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 16px; --cds-font-size-title: 26px; --cds-font-weight-medium: 500;
+    --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 16px; --cds-gap-xl: 24px;
+    --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 16px; --cds-radius: 8px; --cds-shadow-popover: 0 4px 12px rgba(0, 0, 0, .15);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-fg: #efefef; --color-fg-muted: #9c9c9c; --color-bg: #191919; --color-panel: #222222; --color-border-line: #333333;
+      --cds-surface-popover: #262626; --cds-border: #3a3a3a; --cds-text-secondary: #9c9c9c;
+      --color-warn: #fbb315;
+      --nm-hot: #ff6b6b; --nm-close: #ffa94d; --nm-out: #da77f2;
+      --nm-500: #8da2ff; --nm-330: #5c9ded; --nm-275: #38b2a6; --nm-220: #78b35f; --nm-132: #8b949c; --nm-110: #6f777e;
+    }
+  }
+  html, body { margin: 0; background: var(--color-bg); }
+  [hidden] { display: none !important; }
+  #dash-root { font-family: var(--font-anthropic-sans); color: var(--color-fg); font-size: 14px; line-height: 1.45; padding: 16px; max-width: 1132px; margin: 0 auto; }
+  @media (max-width: 480px) { #dash-root { padding: 12px; } }
+  .ln-page { display: flex; flex-direction: column; gap: var(--cds-gap-lg); max-width: 1100px; }
+  .ln-nav { font-size: var(--cds-font-size-body); display: flex; gap: var(--cds-gap-md); flex-wrap: wrap; }
+  .ln-nav a { color: var(--color-fg); }
+  .ln-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; line-height: 1.2; }
+  .ln-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-body); margin: 0; }
+  .ln-status { font-size: var(--cds-font-size-body); margin: 0; }
+  .ln-take { font-size: var(--cds-font-size-heading); margin: 0; line-height: 1.5; }
+  .ln-take b { font-weight: var(--cds-font-weight-medium); }
+  .ln-warn { margin: 0; padding: var(--cds-pad-sm) var(--cds-pad-md); border: 1px solid var(--color-border-line); border-left: 3px solid var(--color-warn); font-size: var(--cds-font-size-caption); }
+  .ln-controls { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+  .ln-when { font-size: var(--cds-font-size-body); }
+  .ln-when b { font-weight: var(--cds-font-weight-medium); }
+  .ln-muted { color: var(--color-fg-muted); }
+  .ln-row { display: flex; align-items: center; gap: var(--cds-gap-sm); flex-wrap: wrap; }
+  .ln-slider { flex: 1 1 160px; min-width: 120px; accent-color: var(--color-fg); height: 32px; margin: 0; }
+  .ln-btn, .ln-chip { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 10px; cursor: pointer; min-height: 32px; }
+  .ln-btn { min-width: 40px; }
+  .ln-chip[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+  .ln-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+  .ln-card h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+  .ln-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0; }
+  .ln-explain ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+  .ln-explain li { font-size: var(--cds-font-size-body); }
+  .ln-details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+  .ln-details p, .ln-details li { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .ln-details ul, .ln-details ol { padding-left: 18px; }
+  .ln-update { display: flex; align-items: center; gap: var(--cds-gap-sm); flex-wrap: wrap; }
+  .ln-update .ln-chip { font-weight: var(--cds-font-weight-medium); }
+  .ln-update-msg { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ln-input { font: inherit; font-size: 16px; color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 8px; min-height: 32px; flex: 1 1 200px; min-width: 0; }
+  .ln-check { display: flex; align-items: center; gap: 8px; font-size: var(--cds-font-size-caption); }
+
+  /* the map */
+  .nm-map { height: min(68vh, 760px); min-height: 360px; border: 1px solid var(--color-border-line); border-radius: 6px; background: var(--color-panel); z-index: 0; }
+  .nm-map.leaflet-container { font-family: var(--font-anthropic-sans); background: var(--color-panel); }
+  .nm-map .leaflet-control-attribution { font-size: 10px; }
+  .nm-map .leaflet-popup-content-wrapper, .nm-map .leaflet-popup-tip { background: var(--cds-surface-popover); color: var(--color-fg); box-shadow: var(--cds-shadow-popover); }
+  .nm-map .leaflet-popup-content { font-size: 13px; line-height: 1.4; margin: 10px 14px; }
+  .nm-map .leaflet-popup-content b { font-weight: 600; }
+  .nm-map .leaflet-popup-content ul { margin: 4px 0 0; padding-left: 16px; }
+  .nm-map .leaflet-popup-content li { margin: 3px 0; }
+  .nm-map .leaflet-popup-content .nm-pmuted { color: var(--cds-text-secondary); font-size: 12px; }
+  .nm-map .leaflet-popup-content .nm-phot { color: var(--nm-hot); font-weight: 600; }
+  .nm-map .leaflet-popup-content .nm-pclose { color: var(--nm-close); font-weight: 600; }
+  .nm-map .leaflet-popup-content .nm-pout { color: var(--nm-out); font-weight: 600; }
+  .nm-map .leaflet-bar a { background: var(--cds-surface-popover); color: var(--color-fg); border-bottom-color: var(--cds-border); }
+  @media (prefers-color-scheme: dark) {
+    .nm-map .leaflet-control-attribution { background: rgba(25, 25, 25, .75); color: #bbb; }
+    .nm-map .leaflet-control-attribution a { color: #ddd; }
+    .nm-map .leaflet-tile-pane { filter: none; }
+  }
+  .nm-flow { width: 0; height: 0; }
+  .nm-flowin { transform: translate(-50%, -50%); display: inline-block; white-space: nowrap; background: var(--cds-surface-popover); color: var(--color-fg);
+    border: 1px solid var(--cds-border); border-left: 4px solid var(--color-fg-muted); border-radius: 6px; padding: 2px 7px 3px; font: 600 11px/1.3 var(--font-anthropic-sans);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .18); pointer-events: auto; cursor: pointer; }
+  .nm-flowin small { display: block; font-weight: 400; font-size: 10.5px; color: var(--color-fg-muted); }
+  .nm-flowin.nm-hot { border-left-color: var(--nm-hot); }
+  .nm-flowin.nm-hot small { color: var(--nm-hot); font-weight: 600; }
+  .nm-flowin.nm-close { border-left-color: var(--nm-close); }
+  .nm-msg { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 1000; background: var(--cds-surface-popover); color: var(--color-fg);
+    border: 1px solid var(--cds-border); border-radius: 6px; padding: 4px 10px; font-size: 12px; box-shadow: var(--cds-shadow-popover); pointer-events: none; }
+
+  .nm-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); align-items: center; }
+  .nm-key { display: inline-flex; align-items: center; gap: 6px; }
+  .nm-sw { display: inline-block; width: 26px; height: 0; border-top: 3px solid var(--color-fg-muted); }
+  .nm-sw.k500 { border-top-color: var(--nm-500); } .nm-sw.k330 { border-top-color: var(--nm-330); } .nm-sw.k275 { border-top-color: var(--nm-275); }
+  .nm-sw.k220 { border-top-color: var(--nm-220); } .nm-sw.k132 { border-top-color: var(--nm-132); border-top-width: 2px; } .nm-sw.k110 { border-top-color: var(--nm-110); border-top-width: 2px; }
+  .nm-sw.hot { border-top: 5px solid var(--nm-hot); } .nm-sw.close { border-top: 5px solid var(--nm-close); }
+  .nm-sw.out { border-top: 4px dashed var(--nm-out); } .nm-sw.sketch { border-top: 3px dotted var(--color-fg-muted); }
+  .nm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .nm-list li { border-bottom: 1px solid var(--color-border-line); }
+  .nm-list li:last-child { border-bottom: 0; }
+  .nm-list button { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 12px 1fr auto; gap: 4px 10px; width: 100%; padding: 8px 2px; cursor: pointer; font-size: var(--cds-font-size-body); }
+  .nm-list button:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+  .nm-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: var(--color-fg-muted); }
+  .nm-dot.hot { background: var(--nm-hot); } .nm-dot.close { background: var(--nm-close); } .nm-dot.out { background: var(--nm-out); }
+  .nm-list .nm-what { grid-column: 2 / 4; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .nm-list .nm-mv { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .nm-list .nm-empty { padding: 8px 2px; color: var(--color-fg-muted); font-size: var(--cds-font-size-body); }
+</style>
+<script>
+  // this page's data files, and which of them change with each update
+  window.DASH_FILES = {
+    'static.json': ['stations', 'elements'],
+    'live.json': ['intervals', 'flows', 'binding', 'near', 'limits', 'meta'],
+    'network.json': ['netmeta', 'galines', 'gasubs', 'matches', 'snaps'],
+  };
+  window.DASH_LIVE = ['live.json'];
+</script>
+<script src="dash-lite.js?v=6"></script>
+</head>
+<body>
+<div id="dash-root">
+<div class="ln-page">
+  <nav class="ln-nav"><a href="./">← Network limits map</a><a href="generation.html">Generation near the lines →</a></nav>
+  <h1 class="ln-title">Live network map</h1>
+  <p class="ln-sub">The transmission network on a real map. Lines limiting flows now are red; lines close to a limit are amber. Times are NEM time (AEST, UTC+10).</p>
+  <p class="ln-status" id="status">Newest data: <b data-draw="s-latest">—</b> NEM time (<span data-draw="s-adl">—</span> in Adelaide), <span data-draw="s-ago">—</span>. The page checks for new data every minute while it's open.</p>
+  <div class="ln-update" id="update" hidden>
+    <button class="ln-chip" type="button" data-update>Update now</button>
+    <span class="ln-update-msg" data-update-msg aria-live="polite"></span>
+  </div>
+  <p class="ln-warn" id="stale-note" hidden>No new data for over half an hour. GitHub's timer may be running late or paused: tap Update now to fetch the latest.</p>
+  <p class="ln-warn" id="load-note" hidden>The data didn't load. Check your connection, then tap "Check for new data".</p>
+
+  <p class="ln-take"><span data-draw="nm-take">—</span></p>
+
+  <div class="ln-controls" id="time-controls">
+    <div class="ln-when"><b data-draw="t-day">—</b> · <span data-draw="t-nem">—</span> NEM time <span class="ln-muted">(<span data-draw="t-adl">—</span> in Adelaide)</span></div>
+    <div class="ln-row">
+      <button class="ln-btn" type="button" data-step="-1" aria-label="Earlier interval">◀</button>
+      <input class="ln-slider" type="range" data-draw="t-slider" aria-label="Dispatch interval" min="0" max="0" step="1" value="0">
+      <button class="ln-btn" type="button" data-step="1" aria-label="Later interval">▶</button>
+      <button class="ln-chip" type="button" data-latest aria-pressed="true">Latest</button>
+      <button class="ln-chip" type="button" data-refresh>Check for new data</button>
+    </div>
+  </div>
+
+  <div class="ln-row" role="group" aria-label="Area">
+    <button class="ln-chip" type="button" data-area="corridor" aria-pressed="true">SA to Sydney</button>
+    <button class="ln-chip" type="button" data-area="sa" aria-pressed="false">South Australia</button>
+    <button class="ln-chip" type="button" data-area="vic" aria-pressed="false">Victoria and Tasmania</button>
+    <button class="ln-chip" type="button" data-area="nsw" aria-pressed="false">Southern NSW</button>
+  </div>
+
+  <div id="netmap" class="nm-map" data-draw="netmap" role="region" aria-label="Map of transmission lines"></div>
+
+  <div class="nm-legend" aria-label="Key">
+    <span class="nm-key"><span class="nm-sw hot"></span>At a limit</span>
+    <span class="nm-key"><span class="nm-sw close"></span>Close to a limit</span>
+    <span class="nm-key"><span class="nm-sw out"></span>Out of service</span>
+    <span class="nm-key"><span class="nm-sw k500"></span>500 kV</span>
+    <span class="nm-key"><span class="nm-sw k330"></span>330</span>
+    <span class="nm-key"><span class="nm-sw k275"></span>275</span>
+    <span class="nm-key"><span class="nm-sw k220"></span>220</span>
+    <span class="nm-key"><span class="nm-sw k132"></span>132</span>
+    <span class="nm-key"><span class="nm-sw k110"></span>110</span>
+    <span class="nm-key" data-draw="nm-sketchkey" hidden><span class="nm-sw sketch"></span>Route sketched</span>
+  </div>
+
+  <div class="ln-card">
+    <h2>Lines at or near a limit</h2>
+    <ul class="nm-list" data-draw="nm-list"></ul>
+    <p class="ln-note">Tap one to find it on the map. Links between regions are amber from 80% of their limit; other lines are amber when a limit on them is within 50 of binding, in that limit's own units.</p>
+  </div>
+
+  <div class="ln-card ln-explain">
+    <h2>How to read it</h2>
+    <ul>
+      <li>Every line is drawn on its real route and coloured by voltage. Red lines are the ones a binding limit is protecting right now: they're what stops more power moving between regions. Amber lines are close to a limit.</li>
+      <li>Labels show each link between regions, its flow and how much of its limit it's using.</li>
+      <li>Tap any line to see its name, voltage and the limits on it. Pinch or use + and − to zoom; the buttons above the map jump between areas.</li>
+      <li>Drag the time slider to step back through the last three hours, five minutes at a time.</li>
+    </ul>
+  </div>
+
+  <details class="ln-details" id="one-tap">
+    <summary>One-tap updates</summary>
+    <p>Without a token, Update now opens GitHub, where you tap Run workflow. To update with one tap instead, and to keep the page updating every 5 minutes while it's open, save a GitHub token here. It's kept in this browser on this device and is only ever sent to GitHub. One saved on the other pages works here too.</p>
+    <ol>
+      <li>On GitHub, go to Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.</li>
+      <li>Under Repository access, choose Only select repositories and pick <b data-repo-name>this map's repository</b>.</li>
+      <li>Under Permissions, set Actions to Read and write. Pick an expiry date, generate the token and copy it.</li>
+      <li>Paste it below and tap Save.</li>
+    </ol>
+    <div class="ln-row">
+      <input class="ln-input" type="password" id="token-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub token">
+      <button class="ln-chip" type="button" data-token-save>Save</button>
+      <button class="ln-chip" type="button" data-token-remove>Remove</button>
+    </div>
+    <label class="ln-check"><input type="checkbox" id="auto-update" checked> Keep updating every 5 minutes while this page is open</label>
+    <p data-token-status aria-live="polite">No token saved on this device.</p>
+    <p>On an iPhone, the home-screen icon and Safari keep separate settings, so save the token wherever you open the page.</p>
+  </details>
+
+  <details class="ln-details" id="notes">
+    <summary>Sources, method and limits</summary>
+    <ul>
+      <li>Line routes and substations: Geoscience Australia's Electricity Infrastructure dataset, <span data-draw="nm-galine">© Commonwealth of Australia (Geoscience Australia)</span>, used under the Creative Commons Attribution 4.0 licence. Lines of 110 kV and above in the NEM are drawn; the copy is refreshed every two weeks.</li>
+      <li>Background map: © OpenStreetMap contributors, © CARTO.</li>
+      <li>Limits, flows and link limits: AEMO's 5-minute dispatch files (the CONSTRAINT and INTERCONNECTORRES tables), read every update. A limit is tied to the lines its name refers to, the same way as on the network limits page.</li>
+      <li>Each drawn line is matched to the Geoscience Australia segments that make up its route: its end substations are found by name, then the route between them along lines of the same voltage. <span data-draw="nm-matchnote"></span></li>
+      <li>Where no route could be matched, such as a line built after Geoscience Australia's survey, a sketched route is drawn dotted. Lines north of Sydney and in Queensland are drawn but none of their limits are tracked.</li>
+      <li>Red doesn't always mean a line is full: a limit can bind to keep it within its rating if another line trips. It means the dispatch engine is holding flows back to protect that line.</li>
+    </ul>
+  </details>
+</div>
+</div>
+
+<script>
+  // ---------- helpers, shared with update.js and network.js ----------
+  window.lnConst = {
+    closeGap: 50,   // a line is amber when a limit on it is within this much of binding (equation units)
+    closePct: 80,   // a link is amber from this share of its limit
+    linkOrder: ['V-SA', 'V-S-MNSP1', 'T-V-MNSP1', 'VIC1-NSW1', 'NSW1-SA1'],
+  };
+  window.lnFmt = function (n, digits) {
+    if (n === null || n === undefined || n === '' || Number.isNaN(Number(n))) return '—';
+    const d = digits || 0;
+    return Number(n).toLocaleString('en-AU', { minimumFractionDigits: d, maximumFractionDigits: d });
+  };
+  window.lnMoney = function (n) {
+    if (n === null || n === undefined || n === '' || Number.isNaN(Number(n))) return '—';
+    const v = Number(n);
+    return (v < 0 ? '−$' : '$') + window.lnFmt(Math.abs(v), 0);
+  };
+  window.lnIntervals = function () {
+    const r = dash.data('intervals');
+    return r.status === 'ok' && Array.isArray(r.data) ? r.data : [];
+  };
+  window.lnIv = function () {
+    const ivs = window.lnIntervals();
+    const want = (dash.params() || {}).iv;
+    if (!ivs.length) return want;
+    return ivs.some((r) => r.iv === want) ? want : ivs[ivs.length - 1].iv;
+  };
+  window.lnLinkPct = function (f) {
+    if (!f || f.limit === null || f.limit === undefined) return null;
+    if (f.limit <= 0) return 100;
+    return Math.max(0, Math.min(100, Math.round((Number(f.mw) / Number(f.limit)) * 100)));
+  };
+  window.lnMinutesAgo = function (iv) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(iv || '');
+    if (!m) return null;
+    const utc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) - 10 * 3600e3; // NEM time is UTC+10
+    return Math.max(0, Math.round((Date.now() - utc) / 60000));
+  };
+  window.lnMeta = function () {
+    const m = dash.data('meta');
+    return m.status === 'ok' && m.data && m.data[0] ? m.data[0] : null;
+  };
+
+  dash.calc('limitsNow', {
+    inputs: ['binding', 'limits'],
+    fn: (binding, limits) => {
+      const iv = window.lnIv();
+      const byId = {};
+      (limits || []).forEach((l) => { byId[l.id] = l; });
+      return (binding || []).filter((b) => b.iv === iv).map((b) => {
+        const l = byId[b.id] || {};
+        return { iv: b.iv, id: b.id, mv: Number(b.mv), since: b.since, group: l.group || '', short: l.short || '', what: l.what || '',
+          monitored: l.monitored || '', trip: l.trip || '', outage: l.outage || '' };
+      }).sort((a, b) => Math.abs(b.mv) - Math.abs(a.mv) || a.id.localeCompare(b.id));
+    },
+  });
+  dash.calc('closeNow', {
+    inputs: ['near', 'limits'],
+    fn: (near, limits) => {
+      const iv = window.lnIv();
+      const byId = {};
+      (limits || []).forEach((l) => { byId[l.id] = l; });
+      return (near || []).filter((r) => r.iv === iv && Number(r.gap) < window.lnConst.closeGap).map((r) => {
+        const l = byId[r.id] || {};
+        return { iv: r.iv, id: r.id, gap: Number(r.gap), monitored: l.monitored || '', what: l.what || '', short: l.short || '' };
+      }).sort((a, b) => a.gap - b.gap || a.id.localeCompare(b.id));
+    },
+  });
+
+  (function () {
+    const row = (iv) => window.lnIntervals().find((r) => r.iv === iv) || {};
+    dash.draw('s-latest', (el) => { const m = window.lnMeta(); const r = m ? row(m.latest) : {}; el.replaceChildren(r.day ? r.day + ', ' + r.nem : '—'); });
+    dash.draw('s-adl', (el) => { const m = window.lnMeta(); el.replaceChildren((m && row(m.latest).adl) || '—'); });
+    dash.draw('s-ago', (el) => {
+      const m = window.lnMeta();
+      const ago = m ? window.lnMinutesAgo(m.latest) : null;
+      el.replaceChildren(ago === null ? '—' : ago < 1 ? 'just now' : ago === 1 ? '1 minute ago' : ago < 90 ? ago + ' minutes ago' : Math.round(ago / 60) + ' hours ago');
+    });
+    ['day', 'nem', 'adl'].forEach((f) => dash.draw('t-' + f, (el) => { el.replaceChildren(row(window.lnIv())[f] || '—'); }));
+    dash.draw('t-slider', (el) => {
+      const ivs = window.lnIntervals();
+      el.max = String(Math.max(0, ivs.length - 1));
+      el.value = String(Math.max(0, ivs.findIndex((r) => r.iv === window.lnIv())));
+      el.disabled = ivs.length < 2;
+    });
+    function go(delta) {
+      const ivs = window.lnIntervals();
+      if (!ivs.length) return;
+      const i = ivs.findIndex((r) => r.iv === window.lnIv());
+      const j = Math.min(ivs.length - 1, Math.max(0, i + delta));
+      dash.setParams({ iv: j === ivs.length - 1 ? null : ivs[j].iv });
+    }
+    document.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => go(Number(b.getAttribute('data-step')))));
+    document.querySelectorAll('[data-latest]').forEach((b) => b.addEventListener('click', () => dash.setParams({ iv: null })));
+    document.querySelectorAll('[data-refresh]').forEach((b) => b.addEventListener('click', () => {
+      b.disabled = true;
+      Promise.resolve(dash.checkNow()).then(() => { b.disabled = false; });
+    }));
+    document.querySelectorAll('[data-area]').forEach((b) => b.addEventListener('click', () => dash.setParams({ area: b.getAttribute('data-area'), at: null })));
+    document.querySelectorAll('input[data-draw="t-slider"]').forEach((inp) => inp.addEventListener('input', () => {
+      const ivs = window.lnIntervals();
+      const r = ivs[Number(inp.value)];
+      if (r) dash.setParams({ iv: Number(inp.value) === ivs.length - 1 ? null : r.iv });
+    }));
+    dash.onData(() => {
+      const p = dash.params() || {};
+      const area = ['corridor', 'sa', 'vic', 'nsw'].includes(p.area) ? p.area : 'corridor';
+      document.querySelectorAll('[data-area]').forEach((b) => b.setAttribute('aria-pressed', String(!p.at && b.getAttribute('data-area') === area)));
+      const ivs = window.lnIntervals();
+      const following = !p.iv || !ivs.some((x) => x.iv === p.iv) || p.iv === (ivs[ivs.length - 1] || {}).iv;
+      document.querySelectorAll('[data-latest]').forEach((b) => b.setAttribute('aria-pressed', String(following)));
+      const m = window.lnMeta();
+      const ago = m ? window.lnMinutesAgo(m.latest) : null;
+      document.querySelectorAll('#stale-note').forEach((el) => { el.hidden = !(ago !== null && ago > 35); });
+      document.querySelectorAll('#load-note').forEach((el) => { el.hidden = dash.data('intervals').status !== 'error'; });
+    });
+  })();
+</script>
+<script src="update.js?v=1"></script>
+<script type="module" src="network.js?v=1"></script>
+</body>
+</html>

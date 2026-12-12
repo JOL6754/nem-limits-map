@@ -32,13 +32,13 @@
   #dash-root .ln-map.dash-skeleton { background: var(--color-panel); }
   @media (max-width: 480px) { #dash-root { padding: 12px; } }
 </style>
-<script src="dash-lite.js?v=5"></script>
+<script src="dash-lite.js?v=6"></script>
 </head>
 <body>
 <div id="dash-root">
 <style>
   .ln-page { container: ln / inline-size; display: flex; flex-direction: column; gap: var(--cds-gap-lg); max-width: 1100px; }
-  .ln-nav { font-size: var(--cds-font-size-body); }
+  .ln-nav { font-size: var(--cds-font-size-body); display: flex; gap: 12px; flex-wrap: wrap; }
   .ln-nav a { color: var(--color-fg); }
   .ln-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; line-height: 1.2; }
   .ln-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-body); margin: 0; }
@@ -157,7 +157,7 @@
 </style>
 
 <div class="ln-page">
-  <nav class="ln-nav"><a href="generation.html">Generation near the lines →</a></nav>
+  <nav class="ln-nav"><a href="network.html">Live network map →</a> <a href="generation.html">Generation near the lines →</a></nav>
   <h1 class="ln-title" id="title">Which lines are holding power back, live</h1>
   <p class="ln-sub" id="subtitle">The network limits AEMO's dispatch engine is running into, read from its 5-minute dispatch files and drawn on an approximate map of SA, Victoria, Tasmania and NSW. Times are NEM time (AEST, UTC+10).</p>
   <p class="ln-status" id="status">Newest data: <b data-draw="s-latest">—</b> NEM time (<span data-draw="s-adl">—</span> in Adelaide), <span data-draw="s-ago">—</span>. The page checks for new data every minute while it's open.</p>

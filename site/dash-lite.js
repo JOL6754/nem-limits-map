@@ -80,7 +80,9 @@
   }
 
   function load(file) {
-    return fetch('data/' + file + '?t=' + Date.now(), { cache: 'no-store' })
+    // files that change with each update are always fetched fresh; the others may come from the browser's cache
+    var live = LIVE.indexOf(file) >= 0;
+    return fetch('data/' + file + (live ? '?t=' + Date.now() : ''), live ? { cache: 'no-store' } : {})
       .then(function (r) { if (!r.ok) throw new Error(r.status + ' ' + r.statusText); return r.json(); })
       .then(function (json) {
         FILES[file].forEach(function (id) {

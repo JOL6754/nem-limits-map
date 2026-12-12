@@ -16,7 +16,10 @@ Each run:
      the last --hours hours and reads them;
   4. writes the site to --out: the page from site/, data/static.json (map
      outline, substations, lines, generator areas), data/live.json (prices,
-     flows, binding constraints, local prices) and data/version.json.
+     flows, binding constraints, local prices), data/gen.json and units.json
+     (generation page), data/network.json (Geoscience Australia line routes,
+     refreshed every fortnight, matched to the drawn lines) and
+     data/version.json.
 
 Writes "publish=true|false" to $GITHUB_OUTPUT when run in GitHub Actions.
 Only the Python standard library is used.
@@ -42,6 +45,7 @@ sys.path.insert(0, HERE)
 import gen  # noqa: E402
 import generators_table  # noqa: E402
 import geo_table  # noqa: E402
+import network  # noqa: E402
 import tables  # noqa: E402
 
 SCHEMA = 3
@@ -450,6 +454,14 @@ def main():
     dump(os.path.join(out, "data", "live.json"), live)
     dump(os.path.join(out, "data", "gen.json"), gen_out)
     dump(os.path.join(out, "data", "units.json"), {"units": gen.unit_rows(units)})
+    # real line routes from Geoscience Australia, refreshed every fortnight, matched to the drawn lines
+    try:
+        net_prev = network.previous(get, args.site_url, log) if args.site_url else None
+        net = network.build(get, net_prev, log, refresh=os.environ.get("NETWORK_REFRESH", "") in ("1", "true"))
+    except Exception as e:  # noqa: BLE001 - the other pages don't need it
+        log(f"warning: network data not built: {e}")
+        net = network.empty()
+    dump(os.path.join(out, "data", "network.json"), net)
     dump(os.path.join(out, "data", "version.json"), {"latest": live["meta"]["latest"], "updated": live["meta"]["updated"]})
     log(f"Built {len(ivs)} intervals, {live['meta']['earliest']} to {live['meta']['latest']} NEM time; "
         f"{len(live['binding'])} binding rows, {len(seen)} constraints.")
