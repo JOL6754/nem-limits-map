@@ -560,9 +560,8 @@ def match(lines, subs, log):
             hits = [li for li, l in enumerate(lines) if key and key in re.sub(r"[^a-z]", "", l[0].lower())]
             if hits:
                 found[eid] = {"f": hits, "how": "name"}
-            else:
-                why[eid] = "no line of that name"
-            continue
+                continue
+            # not named as ours (Murraylink is 'Monash to Red Cliffs Terminal'): route it like any other line
         ends = _ends(path)
         used, hows, ratios = [], [], []
         for (ka, va), (kb, vb) in zip(ends, ends[1:]):
@@ -619,13 +618,14 @@ def match(lines, subs, log):
         ends = [s for s in e[4] if isinstance(s, str)]
         pts = [(s, snaps[s][:2] if s in snaps else tables.STATIONS[s][1:3]) for s in (ends[0], ends[-1])] if ends else []
         log(f"  near {eid} ({e[2]} kV): " + " | ".join(f"{s}: {nearby(pt)}" for s, pt in pts))
-    for eid, v in sorted(found.items()):
-        if "corridor" in v["how"]:
-            log(f"  {eid} ({tables.ELEMENTS[eid][2]} kV) by corridor uses: "
-                + ", ".join(f"{lines[i][0] or 'unnamed'} {lines[i][1] or '?'} kV" for i in v["f"][:6]))
     odd = sorted((k, v["how"], v.get("ratio")) for k, v in found.items() if v["how"] != "route" or (v.get("ratio") or 0) > 1.35)
     if odd:
         log("Check these matches: " + "; ".join(f"{k} ({h}{', ' + str(r) + 'x' if r else ''})" for k, h, r in odd))
+        for k, h, _r in odd:
+            used = found[k]["f"]
+            log(f"  {k} ({tables.ELEMENTS[k][2]} kV, {h}) uses: "
+                + ", ".join(f"{lines[i][0] or 'unnamed'} {lines[i][1] or '?'} kV" for i in used[:5])
+                + (f" and {len(used) - 5} more" if len(used) > 5 else ""))
     unpinned = sorted(k for k in tables.STATIONS if k not in HUBS and k not in snaps)
     if unpinned:
         log("Stations not pinned to a Geoscience Australia substation: " + " ".join(unpinned))

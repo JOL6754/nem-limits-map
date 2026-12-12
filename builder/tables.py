@@ -190,7 +190,7 @@ ELEMENTS = {
     "BEN_BAL": ("Bendigo – Ballarat", "", 220, "ac", ["BEN", "BAL"], "", True),
     "BEN_DDG": ("Bendigo – Shepparton – Glenrowan – Dederang", "", 220, "ac", ["BEN", "SHE", "GLN", "DDG"], "", True),
     # South-west NSW
-    "L0X1": ("Red Cliffs – Buronga", "0X1", 330, "ac", ["RCL", "BUR"], "", True),
+    "L0X1": ("Red Cliffs – Buronga", "0X1", 220, "ac", ["RCL", "BUR"], "", True),
     "X5": ("Buronga – Balranald – Darlington Point", "X5", 220, "ac", ["BUR", "BLD", "DPT"], "", True),
     "L63": ("Darlington Point – Wagga", "63", 330, "ac", ["DPT", "WAG"], "", True),
     "L62": ("Wagga – Jindera", "62", 330, "ac", ["WAG", "JIN"], "", True),
@@ -334,7 +334,6 @@ ELEMENTS = {
     "SHF_PAL": ("Sheffield – Palmerston", "", 220, "ac", ["SHF", "PAL"], "", True),
     "PAL_WAD": ("Palmerston – Waddamana", "", 220, "ac", ["PAL", "WAD"], "", True),
     "WAD_LIA": ("Waddamana – Liapootah", "", 220, "ac", ["WAD", "LIA"], "", True),
-    "FAR_LIA": ("Farrell – Liapootah", "", 220, "ac", ["FAR", "LIA"], "", True),
     "LIA_HOB": ("Liapootah – Hobart", "", 220, "ac", ["LIA", (146.95, -42.65), "HOB"], "", True),
     "PAL_HOB": ("Palmerston – Hobart (east)", "", 220, "ac", ["PAL", (147.55, -42.30), "HOB"], "", True),
 }
@@ -718,7 +717,7 @@ _SA = ("RB_PAR RB_TKL TKL_PAR PAR_ADL CHG_ADL DVN_MLK MLK_CNW CNW_RBT DVN_BLL BL
        "DVN_BGM BGM_BLW BLW_MNP MNP_PAR BLW_PAR DVN_BRK BRK_TPW TPW_PAR DVN_CUL BGM_HUM HUM_WTL "
        "WTL_TPW WTL_WTE WTE_RBT MNT_WTL RDH_BRK HUM_DAL CUL_YAD YAD_PLN PAR_ANC MNM_TBD SEA_MYR "
        "SNG_BLN SEA_PNW PNW_TBD DVTX BRTX BGTX RBTX TBTX TPWTX").split()
-_VICTAS = ("BASSLINK GTN_SHF SHF_FAR GTN_PAL SHF_PAL PAL_WAD WAD_LIA FAR_LIA LIA_HOB PAL_HOB "
+_VICTAS = ("BASSLINK GTN_SHF SHF_FAR GTN_PAL SHF_PAL PAL_WAD WAD_LIA LIA_HOB PAL_HOB "
            "SHF_BRN BRN_WLN FAR_REE FAR_JBT HOB_GOR HAD_MRO").split()
 _VIC = ("HEY_MLB MLB_MEL MEL_SMG RCL_WEM WEM_KER KER_BEN RCL_HOR HOR_BAL BAL_MLB BEN_BAL "
         "BEN_DDG WETX LYA_HWD HWD_ROW HWD_SMG ROW_MEL DDG_MBT MBT_EIL EIL_TTS SMG_TTS MLB_TRG "
