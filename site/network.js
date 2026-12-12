@@ -16,7 +16,7 @@ const PALETTE = {
   dark: { 500: '#8da2ff', 330: '#5c9ded', 275: '#38b2a6', 220: '#78b35f', 132: '#8b949c', 110: '#6f777e', other: '#5f666c',
     hot: '#ff6b6b', close: '#ffa94d', out: '#da77f2', casing: '#191919', sub: '#ced4da' },
 };
-const WEIGHT = { 500: 3.2, 330: 2.8, 275: 2.6, 220: 2.2, 132: 1.6, 110: 1.4 };
+const WEIGHT = { 500: 3.2, 400: 3.0, 330: 2.8, 275: 2.6, 220: 2.2, 150: 1.8, 132: 1.6, 110: 1.4 };
 const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 const isDark = () => !!(darkQuery && darkQuery.matches);
 const pal = () => (isDark() ? PALETTE.dark : PALETTE.light);
