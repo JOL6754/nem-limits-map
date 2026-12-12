@@ -33,7 +33,7 @@ import urllib.parse
 import tables
 
 NET_SCHEMA = 2  # 2: attributes read by alias as well as name (version 1 copies had none)
-MATCH_VERSION = 2  # bump when the matching rules change, to redo matches
+MATCH_VERSION = 3  # bump when the matching rules change, to redo matches
 REFRESH_DAYS = 14
 PAGE = 1000
 MIN_KV = 110
@@ -62,7 +62,8 @@ STATES = {"south australia": "SA", "sa": "SA", "victoria": "VIC", "vic": "VIC",
           "tasmania": "TAS", "tas": "TAS", "queensland": "QLD", "qld": "QLD",
           "western australia": "WA", "wa": "WA", "northern territory": "NT", "nt": "NT"}
 NEM = {"SA", "VIC", "NSW", "ACT", "TAS", "QLD"}
-HUBS = {"ADL", "MEL", "SYD"}  # drawn as one node for a whole city
+HUBS = {"ADL", "MEL", "SYD"}
+PIN = {"HOB": "Chapel Street"}  # stations whose main substation has another name  # drawn as one node for a whole city
 NAME_STOP = {"substation", "terminal", "station", "switching", "switchyard", "zone", "power", "transmission",
              "ts", "ss", "zs", "sub", "kv", "the", "and", "yard", "bulk", "supply", "point", "connection",
              "converter", "ps", "no"}
@@ -346,6 +347,13 @@ def snap_stations(subs, lines=()):
     for sid, (name, lon, lat, _region, _pri) in tables.STATIONS.items():
         if sid in HUBS:
             continue
+        if sid in PIN:
+            want = _norm(PIN[sid])
+            named = sorted((km((lon, lat), (glon, glat)), glon, glat, gname) for gname, _gkv, glon, glat in subs
+                           if _norm(gname) == want)
+            if named and named[0][0] <= 30:
+                out[sid] = (named[0][1], named[0][2], named[0][3], "name")
+                continue
         best = None
         for gname, gkv, glon, glat in subs:
             d = km((lon, lat), (glon, glat))
@@ -459,18 +467,20 @@ class Graph:
             if d > max_km:
                 return None
             if n in targets:
-                used, m = [], n
+                used, along, m = [], {}, n
                 while m in prev:
+                    k = m
                     m, li = prev[m]
+                    along[li] = along.get(li, 0.0) + km(self.xy[m], self.xy[k])
                     if not used or used[-1] != li:
                         used.append(li)
-                return d, used
+                return d, used, along
             for m, w, li in self.adj[n]:
                 lkv = self.lines[li][1]
                 if lkv is None:
                     w *= 1.4
                 elif lkv != kv:
-                    if strict_kv:
+                    if strict_kv or (kv and lkv < 0.6 * kv):  # never a 500 kV line over 132 kV ones
                         continue
                     w *= 1.3
                 nd = d + w
@@ -551,6 +561,7 @@ def match(lines, subs, log):
     snaps = snap_stations(subs, lines)
     graph = Graph(lines)
     boxes = [_bbox(parts) for _n, _kv, _st, parts in lines]
+    lens = [_length(parts) for _n, _kv, _st, parts in lines]
     found, why = {}, {}
     for eid, (name, _num, kv, kind, path, _ic, _) in tables.ELEMENTS.items():
         if kind == "tx":
@@ -558,6 +569,7 @@ def match(lines, subs, log):
         if kind == "dc":
             key = re.sub(r"[^a-z]", "", re.sub(r"\(.*?\)", "", name).lower())
             hits = [li for li, l in enumerate(lines) if key and key in re.sub(r"[^a-z]", "", l[0].lower())]
+            hits = [li for li in hits if lines[li][1] == kv] or hits
             if hits:
                 found[eid] = {"f": hits, "how": "name"}
                 continue
@@ -580,7 +592,10 @@ def match(lines, subs, log):
                     got = graph.route(src, dst, kv, 1.3 * (1.4 * d_ab + 15), strict_kv=False)
                     how = "route, any voltage"
             if got and got[1]:
-                used += got[1]
+                # a line the route only touches (a hop across a substation on a long line) isn't coloured with it
+                leg = sum(got[2].values())
+                kept = [li for li in got[1] if got[2].get(li, 0) >= min(15.0, 0.5 * leg) or got[2].get(li, 0) >= 0.5 * lens[li]]
+                used += kept or got[1]
                 hows.append(how)
                 ratios.append(got[0] / max(d_ab, 1.0))
                 continue
