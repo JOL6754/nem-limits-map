@@ -33,7 +33,7 @@ import urllib.parse
 import tables
 
 NET_SCHEMA = 2  # 2: attributes read by alias as well as name (version 1 copies had none)
-MATCH_VERSION = 1  # bump when the matching rules change, to redo matches
+MATCH_VERSION = 2  # bump when the matching rules change, to redo matches
 REFRESH_DAYS = 14
 PAGE = 1000
 MIN_KV = 110
@@ -316,23 +316,53 @@ def name_score(ours, theirs):
     return 1 if set(a) & set(b) else 0
 
 
-def snap_stations(subs):
-    """{station id: (lon, lat, GA name, how)} for drawn stations pinned to a GA substation."""
+def _line_ends(lines):
+    """{grid cell: [(lon, lat, kv)]} for the ends of every GA line part."""
+    grid = {}
+    for _n, kv, _st, parts in lines:
+        for part in parts:
+            for x, y in (part[0], part[-1]):
+                grid.setdefault((int(x // 0.05), int(y // 0.05)), []).append((x, y, kv))
+    return grid
+
+
+def _ends_near(grid, p, r):
+    cx, cy = int(p[0] // 0.05), int(p[1] // 0.05)
+    return {kv for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+            for x, y, kv in grid.get((cx + dx, cy + dy), ()) if km(p, (x, y)) <= r}
+
+
+def snap_stations(subs, lines=()):
+    """{station id: (lon, lat, GA name, how)} for drawn stations pinned to a GA substation. Among
+    substations with equally good names (a town's terminal station and its zone substation look alike
+    once 'terminal' and 'zone' are dropped), the one where a line of the station's own voltage ends wins."""
+    need = {}
+    for _name, _num, kv, _kind, path, _ic, _ in tables.ELEMENTS.values():
+        for s in path:
+            if isinstance(s, str) and kv:
+                need[s] = max(need.get(s, 0), kv)
+    ends = _line_ends(lines)
     out = {}
     for sid, (name, lon, lat, _region, _pri) in tables.STATIONS.items():
         if sid in HUBS:
             continue
         best = None
-        for gname, _gkv, glon, glat in subs:
+        for gname, gkv, glon, glat in subs:
             d = km((lon, lat), (glon, glat))
             if d > 60:
                 continue
             s = name_score(name, gname)
             ok = s >= 2 or (s == 1 and d <= 15) or d <= 4
-            if ok and (best is None or (-s, d) < (-best[0], best[1])):
-                best = (s, d, glon, glat, gname)
+            if not ok:
+                continue
+            kv = need.get(sid)
+            fits = 1 if kv and kv in _ends_near(ends, (glon, glat), 1.5) else 0
+            big = 1 if kv and gkv and gkv >= kv else 0
+            key = (-s, -fits, -big, d)
+            if best is None or key < best[0]:
+                best = (key, glon, glat, gname, s)
         if best:
-            out[sid] = (best[2], best[3], best[4], "name" if best[0] >= 2 else "near")
+            out[sid] = (best[1], best[2], best[3], "name" if best[4] >= 2 else "near")
     return out
 
 
@@ -484,8 +514,25 @@ def corridor(lines, a, b, kv, boxes):
                 if _seg_km(mid, a, b) <= width:
                     inside += L
         if total and inside / total >= 0.7 and total <= 1.5 * d_ab + 30:
-            picked.append(li)
-    return picked
+            t0, t1 = _span(parts, a, b)
+            if (t1 - t0) * d_ab >= min(15.0, 0.3 * d_ab):  # runs along the leg, not across one end of it
+                picked.append((li, t0, t1))
+    # together the lines must cover most of the leg, or it's a sketch
+    covered, reach = 0.0, 0.0
+    for _li, t0, t1 in sorted(picked, key=lambda x: x[1]):
+        if t1 > reach:
+            covered += t1 - max(t0, reach)
+            reach = t1
+    return [li for li, _t0, _t1 in picked] if covered >= 0.6 else []
+
+
+def _span(parts, a, b):
+    """The stretch of the leg a-b (0 to 1) that a line's vertices project onto."""
+    k = math.cos(math.radians((a[1] + b[1]) / 2))
+    bx, by = (b[0] - a[0]) * k, b[1] - a[1]
+    L2 = bx * bx + by * by or 1e-12
+    ts = [max(0.0, min(1.0, ((q[0] - a[0]) * k * bx + (q[1] - a[1]) * by) / L2)) for part in parts for q in part]
+    return min(ts), max(ts)
 
 
 def _ends(path):
@@ -501,7 +548,7 @@ def _ends(path):
 
 def match(lines, subs, log):
     """({element id: {'f': [line indices], 'how': ...}}, {station id: (lon, lat, GA name, how)})."""
-    snaps = snap_stations(subs)
+    snaps = snap_stations(subs, lines)
     graph = Graph(lines)
     boxes = [_bbox(parts) for _n, _kv, _st, parts in lines]
     found, why = {}, {}
@@ -509,7 +556,7 @@ def match(lines, subs, log):
         if kind == "tx":
             continue
         if kind == "dc":
-            key = re.sub(r"[^a-z]", "", name.lower())
+            key = re.sub(r"[^a-z]", "", re.sub(r"\(.*?\)", "", name).lower())
             hits = [li for li, l in enumerate(lines) if key and key in re.sub(r"[^a-z]", "", l[0].lower())]
             if hits:
                 found[eid] = {"f": hits, "how": "name"}
@@ -531,7 +578,7 @@ def match(lines, subs, log):
                 got = graph.route(src, dst, kv, 1.6 * d_ab + 25)
                 how = "route"
                 if not got:
-                    got = graph.route(src, dst, kv, 1.3 * d_ab + 10, strict_kv=False)
+                    got = graph.route(src, dst, kv, 1.3 * (1.4 * d_ab + 15), strict_kv=False)
                     how = "route, any voltage"
             if got and got[1]:
                 used += got[1]
@@ -555,6 +602,27 @@ def match(lines, subs, log):
         f"({sum(1 for v in snaps.values() if v[3] == 'name')} by name).")
     if why:
         log("Not matched (sketch drawn instead): " + "; ".join(f"{k}: {v}" for k, v in sorted(why.items())))
+
+    def nearby(p, r=5.0):
+        got = []
+        for li, (n, lkv, _st, parts) in enumerate(lines):
+            x0, y0, x1, y1 = boxes[li]
+            if p[0] < x0 - 0.06 or p[0] > x1 + 0.06 or p[1] < y0 - 0.06 or p[1] > y1 + 0.06:
+                continue
+            d = min(km(p, q) for part in parts for q in part)
+            if d <= r:
+                got.append((d, n or "unnamed", lkv))
+        return ", ".join(f"{n} {kv or '?'} kV {d:.1f} km" for d, n, kv in sorted(got)[:3]) or "nothing within 5 km"
+
+    for eid in sorted(why):
+        e = tables.ELEMENTS[eid]
+        ends = [s for s in e[4] if isinstance(s, str)]
+        pts = [(s, snaps[s][:2] if s in snaps else tables.STATIONS[s][1:3]) for s in (ends[0], ends[-1])] if ends else []
+        log(f"  near {eid} ({e[2]} kV): " + " | ".join(f"{s}: {nearby(pt)}" for s, pt in pts))
+    for eid, v in sorted(found.items()):
+        if "corridor" in v["how"]:
+            log(f"  {eid} ({tables.ELEMENTS[eid][2]} kV) by corridor uses: "
+                + ", ".join(f"{lines[i][0] or 'unnamed'} {lines[i][1] or '?'} kV" for i in v["f"][:6]))
     odd = sorted((k, v["how"], v.get("ratio")) for k, v in found.items() if v["how"] != "route" or (v.get("ratio") or 0) > 1.35)
     if odd:
         log("Check these matches: " + "; ".join(f"{k} ({h}{', ' + str(r) + 'x' if r else ''})" for k, h, r in odd))
