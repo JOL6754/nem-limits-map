@@ -32,7 +32,7 @@ import urllib.parse
 
 import tables
 
-NET_SCHEMA = 1
+NET_SCHEMA = 2  # 2: attributes read by alias as well as name (version 1 copies had none)
 MATCH_VERSION = 1  # bump when the matching rules change, to redo matches
 REFRESH_DAYS = 14
 PAGE = 1000
@@ -47,10 +47,12 @@ SERVICES = [
 ]
 if os.environ.get("GA_SERVICE_URL"):  # for testing against a local copy of the service
     SERVICES = [("test service", os.environ["GA_SERVICE_URL"].rstrip("/"), 2, 0, "CAPACITY_KV")]
-NAME_FIELDS = ("FEATURE_NAME", "NAME", "TRANSMISSIONLINE_NAME")
-KV_FIELDS = ("CAPACITY_KV", "CAPACITYKV", "VOLTAGE_KV", "VOLTAGEKV")
-STATUS_FIELDS = ("STATUS", "OPERATIONALSTATUS", "OPERATIONAL_STATUS")
-STATE_FIELDS = ("STATE",)
+# attribute keys are compared lower-case with punctuation removed, because the service's GeoJSON may key them
+# by field name (CAPACITY_KV) or by alias (Capacity_kV, Feature Name)
+NAME_FIELDS = ("featurename", "name", "transmissionlinename")
+KV_FIELDS = ("capacitykv", "voltagekv", "voltage")
+STATUS_FIELDS = ("status", "operationalstatus")
+STATE_FIELDS = ("state",)
 DROP_STATUS = ("decommission", "proposed", "planned", "abandon", "dismantl", "removed", "approved")
 # lines not yet (or no longer) carrying power: kept for matching, drawn only where they carry a tracked line
 QUIET_STATUS = ("construct", "commission", "non-oper", "non oper", "not oper", "inactive", "disused", "mothball")
@@ -164,6 +166,11 @@ def decode(s):
 # ---------------------------------------------------------------------------
 # Fetching
 
+def _props(feature):
+    raw = feature.get("properties") or feature.get("attributes") or {}
+    return {re.sub(r"[^a-z0-9]", "", str(k).lower().rsplit(".", 1)[-1]): v for k, v in raw.items()}
+
+
 def _first(props, keys):
     for k in keys:
         v = props.get(k)
@@ -239,7 +246,7 @@ def fetch(get, log):
             continue
         lines, quiet, dropped, statuses = [], [], 0, {}
         for f in raw_lines:
-            p = f.get("properties") or {}
+            p = _props(f)
             g = f.get("geometry") or {}
             kind = g.get("type")
             parts = [g.get("coordinates")] if kind == "LineString" else g.get("coordinates") if kind == "MultiLineString" else []
@@ -261,7 +268,7 @@ def fetch(get, log):
             lines.append([name, kv, state, parts])
         subs = []
         for f in raw_subs:
-            p = f.get("properties") or {}
+            p = _props(f)
             g = f.get("geometry") or {}
             c = g.get("coordinates") if g.get("type") == "Point" else None
             if not c:
@@ -281,7 +288,8 @@ def fetch(get, log):
             f"({dropped} dropped: other states, below {MIN_KV} kV, or not in service; {len(quiet)} under construction "
             f"or out of service, drawn only where they carry a tracked line; "
             f"{sum(1 for l in lines if l[1] is None)} with no voltage); "
-            f"{len(raw_subs)} substations read, {len(subs)} kept. Statuses: {statuses}")
+            f"{len(raw_subs)} substations read, {len(subs)} kept. Statuses: {statuses}. "
+            f"Line attributes: {', '.join(sorted((raw_lines[0].get('properties') or raw_lines[0].get('attributes') or {}).keys()))}.")
         return {"service": label, "url": base, "fetched": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 "lines": lines, "subs": subs, "quiet": quiet}
     raise RuntimeError(f"no Geoscience Australia service answered: {last}")
