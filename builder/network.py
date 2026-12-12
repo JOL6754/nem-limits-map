@@ -33,7 +33,7 @@ import urllib.parse
 import tables
 
 NET_SCHEMA = 2  # 2: attributes read by alias as well as name (version 1 copies had none)
-MATCH_VERSION = 3  # bump when the matching rules change, to redo matches
+MATCH_VERSION = 4  # bump when the matching rules change, to redo matches
 REFRESH_DAYS = 14
 PAGE = 1000
 MIN_KV = 110
@@ -63,7 +63,10 @@ STATES = {"south australia": "SA", "sa": "SA", "victoria": "VIC", "vic": "VIC",
           "western australia": "WA", "wa": "WA", "northern territory": "NT", "nt": "NT"}
 NEM = {"SA", "VIC", "NSW", "ACT", "TAS", "QLD"}
 HUBS = {"ADL", "MEL", "SYD"}
-PIN = {"HOB": "Chapel Street"}  # stations whose main substation has another name  # drawn as one node for a whole city
+PIN = {"HOB": "Chapel Street"}  # stations whose main substation has another name
+# lines Geoscience Australia records at another voltage: EnergyConnect's Dinawan - Wagga section is built for
+# 500 kV but run at 330 kV, and Murraylink's cable is listed at 220 kV
+MATCH_KV = {"PEC_DW": 500, "MLINK": 220}  # drawn as one node for a whole city
 NAME_STOP = {"substation", "terminal", "station", "switching", "switchyard", "zone", "power", "transmission",
              "ts", "ss", "zs", "sub", "kv", "the", "and", "yard", "bulk", "supply", "point", "connection",
              "converter", "ps", "no"}
@@ -566,6 +569,7 @@ def match(lines, subs, log):
     for eid, (name, _num, kv, kind, path, _ic, _) in tables.ELEMENTS.items():
         if kind == "tx":
             continue
+        kv = MATCH_KV.get(eid, kv)
         if kind == "dc":
             key = re.sub(r"[^a-z]", "", re.sub(r"\(.*?\)", "", name).lower())
             hits = [li for li, l in enumerate(lines) if key and key in re.sub(r"[^a-z]", "", l[0].lower())]
