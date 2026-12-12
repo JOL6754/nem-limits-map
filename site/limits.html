@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>NEM network limits, live</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root {
+    --color-fg: #191919; --color-fg-muted: #666666; --color-bg: #ffffff; --color-panel: #f6f6f4; --color-border-line: #e3e3e0;
+    --cds-chart-axis: #c2c2c2; --cds-chart-grid: #e7e7e7; --cds-surface-popover: #ffffff; --cds-border: #dddddd; --cds-text-secondary: #666666;
+    --color-ok: #0aac23; --color-warn: #b77d00; --color-bad: #dc3c3d;
+    --font-anthropic-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --font-anthropic-serif: Georgia, 'Times New Roman', serif;
+    --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 16px; --cds-font-size-title: 26px; --cds-font-weight-medium: 500;
+    --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 16px; --cds-gap-xl: 24px;
+    --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 16px; --cds-radius: 8px; --cds-shadow-popover: 0 4px 12px rgba(0, 0, 0, .15);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-fg: #efefef; --color-fg-muted: #9c9c9c; --color-bg: #191919; --color-panel: #222222; --color-border-line: #333333;
+      --cds-chart-axis: #474747; --cds-chart-grid: #303030; --cds-surface-popover: #262626; --cds-border: #3a3a3a; --cds-text-secondary: #9c9c9c;
+      --color-warn: #fbb315;
+    }
+  }
+  html, body { margin: 0; background: var(--color-bg); }
+  [hidden] { display: none !important; }
+  #dash-root { font-family: var(--font-anthropic-sans); color: var(--color-fg); font-size: 14px; line-height: 1.45; padding: 16px; max-width: 1132px; margin: 0 auto; }
+  #dash-root .dash-skeleton { color: transparent !important; background: var(--color-border-line); border-radius: 4px; }
+  #dash-root .ln-map.dash-skeleton { background: var(--color-panel); }
+  @media (max-width: 480px) { #dash-root { padding: 12px; } }
+</style>
+<script src="dash-lite.js?v=6"></script>
+</head>
+<body>
+<div id="dash-root">
+<style>
+  .ln-page { container: ln / inline-size; display: flex; flex-direction: column; gap: var(--cds-gap-lg); max-width: 1100px; }
+  .ln-nav { font-size: var(--cds-font-size-body); display: flex; gap: 12px; flex-wrap: wrap; }
+  .ln-nav a { color: var(--color-fg); }
+  .ln-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; line-height: 1.2; }
+  .ln-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-body); margin: 0; }
+  .ln-status { font-size: var(--cds-font-size-body); margin: 0; }
+  .ln-take { font-size: var(--cds-font-size-heading); margin: 0; line-height: 1.5; }
+  .ln-take b { font-weight: var(--cds-font-weight-medium); }
+  .ln-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; }
+  .ln-warn { margin: 0; padding: var(--cds-pad-sm) var(--cds-pad-md); border: 1px solid var(--color-border-line); border-left: 3px solid var(--color-warn); font-size: var(--cds-font-size-caption); }
+  .ln-controls { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+  .ln-when { font-size: var(--cds-font-size-body); }
+  .ln-when b { font-weight: var(--cds-font-weight-medium); }
+  .ln-muted { color: var(--color-fg-muted); }
+  .ln-row { display: flex; align-items: center; gap: var(--cds-gap-sm); flex-wrap: wrap; }
+  .ln-slider { flex: 1 1 160px; min-width: 120px; accent-color: var(--color-fg); height: 32px; margin: 0; }
+  .ln-btn, .ln-chip { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 10px; cursor: pointer; min-height: 32px; }
+  .ln-btn { min-width: 40px; }
+  .ln-chip[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+  .ln-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--cds-gap-sm); }
+  .ln-tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .ln-tile-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ln-tile-value { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .ln-tile-unit { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ln-tile.ln-key { border-left: 3px solid #f03e3e; }
+  .ln-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+  .ln-card h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+  .ln-head { display: flex; justify-content: space-between; align-items: center; gap: var(--cds-gap-sm); flex-wrap: wrap; }
+  .ln-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0; }
+  .ln-map { position: relative; width: 100%; }
+  .ln-map.dash-skeleton { min-height: 260px; }
+  .ln-map svg { display: block; max-width: 100%; height: auto; margin: 0 auto; touch-action: manipulation; border: 1px solid var(--color-border-line); border-radius: 4px; box-sizing: border-box; }
+  .ln-map .ln-sea { fill: var(--color-bg); }
+  .ln-map .ln-land { fill: var(--color-panel); stroke: var(--cds-chart-axis); stroke-width: 0.7; }
+  .ln-map .ln-border { fill: none; stroke: var(--cds-chart-axis); stroke-width: 0.7; stroke-dasharray: 3 2; }
+  .ln-map .ln-el { fill: none; stroke: var(--color-fg-muted); stroke-linecap: round; stroke-linejoin: round; opacity: 0.5; }
+  .ln-map .ln-el.ln-ic { opacity: 0.8; }
+  .ln-map .ln-el.ln-dc { stroke-dasharray: 5 3; }
+  .ln-map .ln-halo { fill: none; stroke: var(--color-bg); stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
+  .ln-map .ln-hot { fill: none; stroke: #f03e3e; stroke-linecap: round; stroke-linejoin: round; }
+  .ln-map .ln-out { fill: none; stroke: #845ef7; stroke-width: 3.5; stroke-dasharray: 6 4; stroke-linecap: butt; }
+  .ln-map .ln-txring { fill: none; stroke: #f03e3e; stroke-width: 3; }
+  .ln-map .ln-txring.ln-txclose { stroke: #f59f00; }
+  .ln-map .ln-close { fill: none; stroke: #f59f00; stroke-linecap: round; stroke-linejoin: round; }
+  .ln-map .ln-stn { fill: var(--color-panel); stroke: var(--color-fg-muted); stroke-width: 1; }
+  .ln-map .ln-sel { fill: none; stroke: var(--color-fg); stroke-width: 2; stroke-dasharray: 2 2; }
+  .ln-map .ln-arrow { fill: var(--color-fg); stroke: var(--color-panel); stroke-width: 1; }
+  .ln-map text { font-family: var(--font-anthropic-sans); paint-order: stroke; stroke: var(--color-panel); stroke-width: 3px; stroke-linejoin: round; }
+  .ln-map .ln-stnlabel { fill: var(--color-fg-muted); font-size: 10px; }
+  .ln-map .ln-regname { fill: var(--color-fg-muted); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; opacity: 0.8; }
+  .ln-map .ln-hotlabel { fill: #f03e3e; font-size: 11px; font-weight: 700; }
+  .ln-map .ln-outlabel { fill: #845ef7; font-size: 11px; font-weight: 700; }
+  .ln-map .ln-closelabel { fill: var(--color-fg); font-size: 10.5px; font-weight: 700; }
+  .ln-map .ln-sublabel { fill: var(--color-fg-muted); font-size: 10px; }
+  .ln-map .ln-icname { fill: var(--color-fg); font-size: 10.5px; }
+  .ln-map .ln-icmw { fill: var(--color-fg); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ln-map .ln-icmw.ln-hotlabel { fill: #f03e3e; }
+  .ln-map .ln-msg { fill: var(--color-fg-muted); font-size: 12px; stroke: none; }
+  .ln-tip { position: absolute; z-index: 3; width: max-content; max-width: min(320px, 92%); background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); pointer-events: none; }
+  .ln-tip b { font-weight: var(--cds-font-weight-medium); }
+  .ln-tip .ln-tipmuted { color: var(--cds-text-secondary); }
+  .ln-tip ul { margin: 4px 0 0; padding-left: 16px; }
+  .ln-tip li { margin: 3px 0; }
+  .ln-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-xl); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ln-key-item { display: flex; align-items: center; gap: 6px; }
+  .ln-swatch { width: 28px; height: 0; display: inline-block; }
+  .ln-swatch.ln-s-hot { border-top: 4px solid #f03e3e; }
+  .ln-swatch.ln-s-close { border-top: 4px solid #f59f00; }
+  .ln-swatch.ln-s-out { border-top: 3px dashed #845ef7; }
+  .ln-swatch.ln-s-base { border-top: 2px solid var(--color-fg-muted); opacity: 0.6; }
+  .ln-swatch.ln-s-dc { border-top: 2px dashed var(--color-fg-muted); opacity: 0.8; }
+  .ln-ring { width: 12px; height: 12px; border: 3px solid #f03e3e; border-radius: 50%; box-sizing: border-box; display: inline-block; }
+  .ln-tablewrap { overflow-x: auto; }
+  .ln-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); }
+  .ln-table th { text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 6px; border-bottom: 1px solid var(--color-border-line); vertical-align: bottom; }
+  .ln-table td { padding: 6px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+  .ln-table .ln-num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ln-table td.ln-num { white-space: nowrap; }
+  .ln-table .ln-id { overflow-wrap: anywhere; }
+  .ln-table tr.ln-grouprow th { color: var(--color-fg); padding-top: 14px; }
+  .ln-table tbody tr.ln-grouprow:first-child th { padding-top: 6px; }
+  .ln-links { display: flex; flex-direction: column; }
+  .ln-link { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--color-border-line); }
+  .ln-link:first-child { padding-top: 0; }
+  .ln-link:last-child { padding-bottom: 0; border-bottom: 0; }
+  .ln-link-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; }
+  .ln-link-head b { font-weight: var(--cds-font-weight-medium); }
+  .ln-link-flow { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ln-link p { margin: 0; font-size: var(--cds-font-size-caption); }
+  .ln-link .ln-other { color: var(--color-fg-muted); }
+  .ln-state { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid currentColor; border-radius: 999px; font-size: 11px; line-height: 16px; color: var(--color-fg-muted); }
+  .ln-state.ln-state-hot { color: #e03131; }
+  .ln-state.ln-state-close { color: var(--color-warn); }
+  .ln-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #f03e3e; margin-right: 6px; vertical-align: 0; }
+  .ln-dot.ln-dot-off { background: transparent; border: 1px solid var(--color-fg-muted); box-sizing: border-box; }
+  .ln-explain ol, .ln-explain ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+  .ln-explain li { font-size: var(--cds-font-size-body); }
+  .ln-details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+  .ln-update { display: flex; align-items: center; gap: var(--cds-gap-sm); flex-wrap: wrap; }
+  .ln-update .ln-chip { font-weight: var(--cds-font-weight-medium); }
+  .ln-update-msg { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ln-input { font: inherit; font-size: 16px; color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 6px 8px; min-height: 32px; flex: 1 1 200px; min-width: 0; }
+  .ln-check { display: flex; align-items: center; gap: 8px; font-size: var(--cds-font-size-caption); }
+  .ln-details ol { padding-left: 18px; }
+  .ln-details p, .ln-details li { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .ln-details ul { padding-left: 18px; }
+  @container ln (max-width: 860px) {
+    .ln-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .ln-tile.ln-key { grid-column: span 2; }
+  }
+  @container ln (max-width: 560px) {
+    .ln-card { padding: var(--cds-pad-md); }
+    .ln-table th, .ln-table td { padding: 6px 4px; }
+    .ln-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ln-tile.ln-key { grid-column: 1 / -1; }
+    .ln-tile-value { font-size: 22px; }
+  }
+</style>
+
+<div class="ln-page">
+  <nav class="ln-nav"><a href="./">← Live network map</a> <a href="generation.html">Generation near the lines →</a></nav>
+  <h1 class="ln-title" id="title">Which lines are holding power back, live</h1>
+  <p class="ln-sub" id="subtitle">The network limits AEMO's dispatch engine is running into, read from its 5-minute dispatch files and drawn on an approximate map of SA, Victoria, Tasmania and NSW. Times are NEM time (AEST, UTC+10).</p>
+  <p class="ln-status" id="status">Newest data: <b data-draw="s-latest">—</b> NEM time (<span data-draw="s-adl">—</span> in Adelaide), <span data-draw="s-ago">—</span>. The page checks for new data every minute while it's open.</p>
+  <div class="ln-update" id="update" hidden>
+    <button class="ln-chip" type="button" data-update>Update now</button>
+    <span class="ln-update-msg" data-update-msg aria-live="polite"></span>
+  </div>
+  <p class="ln-warn" id="stale-note" hidden>No new data for over half an hour. GitHub's timer may be running late or paused: tap Update now to fetch the latest.</p>
+  <p class="ln-warn" id="load-note" hidden>The data didn't load. Check your connection, then tap "Check for new data".</p>
+
+  <p class="ln-take" id="takeaway">
+    <span>At <b><span class="dash-skeleton" data-draw="t-nem">—</span> on <span class="dash-skeleton" data-draw="t-day">—</span></b>, EnergyConnect carried <b class="dash-skeleton" data-draw="t-pecmw">—</b> MW (<span data-draw="t-pecdir">—</span>). Generators at its NSW end had a median local price of <b class="dash-skeleton" data-draw="t-sw">—</b>/MWh, while NSW's regional price was <span class="dash-skeleton" data-draw="t-nsw">—</span>/MWh and SA's <span class="dash-skeleton" data-draw="t-sa">—</span>/MWh.</span>
+    <span data-variant="many"><b data-draw="t-nsouth">—</b> limits between EnergyConnect and Sydney were binding (red on the map).</span>
+    <span data-variant="one" hidden><b data-draw="t-nsouth">—</b> limit between EnergyConnect and Sydney was binding (red on the map).</span>
+    <span data-variant="none" hidden>No limit between EnergyConnect and Sydney was binding.</span>
+    <span data-draw="t-links"></span>
+  </p>
+
+  <div class="ln-controls" id="time-controls">
+    <div class="ln-when" id="when"><b data-draw="t-day">—</b> · <span data-draw="t-nem">—</span> NEM time <span class="ln-muted">(<span data-draw="t-adl">—</span> in Adelaide)</span></div>
+    <div class="ln-row">
+      <button class="ln-btn" type="button" data-step="-1" aria-label="Earlier interval">◀</button>
+      <input class="ln-slider" type="range" data-draw="slider" data-source="intervals" aria-label="Dispatch interval" min="0" max="0" step="1" value="0">
+      <button class="ln-btn" type="button" data-step="1" aria-label="Later interval">▶</button>
+    </div>
+    <div class="ln-row" role="group" aria-label="Jump to">
+      <button class="ln-chip" type="button" data-latest aria-pressed="true">Latest</button>
+      <button class="ln-chip" type="button" data-refresh>Check for new data</button>
+    </div>
+  </div>
+
+  <p class="ln-warn" id="viol-note" hidden>In this interval a constraint couldn't be met (<span data-draw="viol">—</span>), so the dispatch engine priced with penalty values and the prices are distorted.</p>
+
+  <div class="ln-tiles" id="prices">
+    <div class="ln-tile"><span class="ln-tile-label">SA price</span><span class="ln-tile-value dash-skeleton" data-draw="p-SA1">—</span><span class="ln-tile-unit">$/MWh</span></div>
+    <div class="ln-tile"><span class="ln-tile-label">Victoria price</span><span class="ln-tile-value dash-skeleton" data-draw="p-VIC1">—</span><span class="ln-tile-unit">$/MWh</span></div>
+    <div class="ln-tile"><span class="ln-tile-label">Tasmania price</span><span class="ln-tile-value dash-skeleton" data-draw="p-TAS1">—</span><span class="ln-tile-unit">$/MWh</span></div>
+    <div class="ln-tile"><span class="ln-tile-label">NSW price (set near Sydney)</span><span class="ln-tile-value dash-skeleton" data-draw="p-NSW1">—</span><span class="ln-tile-unit">$/MWh</span></div>
+    <div class="ln-tile ln-key"><span class="ln-tile-label">EnergyConnect's NSW end (median local price)</span><span class="ln-tile-value dash-skeleton" data-draw="p-sw">—</span><span class="ln-tile-unit">$/MWh, across <span data-draw="p-swn">—</span> generators</span></div>
+  </div>
+
+  <div class="ln-card" id="map-card">
+    <div class="ln-head">
+      <h2 id="map-heading">Lines at their limit now</h2>
+      <div class="ln-row" role="group" aria-label="Map view">
+        <button class="ln-chip" type="button" data-view="corridor" aria-pressed="true">SA to Sydney</button>
+        <button class="ln-chip" type="button" data-view="sa" aria-pressed="false">South Australia</button>
+        <button class="ln-chip" type="button" data-view="south" aria-pressed="false">Wagga to Sydney</button>
+        <button class="ln-chip" type="button" data-view="west" aria-pressed="false">SA and Murraylink</button>
+        <button class="ln-chip" type="button" data-view="tas" aria-pressed="false">Victoria and Tasmania</button>
+      </div>
+    </div>
+    <div class="ln-map dash-skeleton" id="map" data-draw="map" data-source="geo stations elements flows limitsNow intervals"></div>
+    <div class="ln-legend" id="legend">
+      <span class="ln-key-item"><span class="ln-swatch ln-s-hot"></span> At its limit now</span>
+      <span class="ln-key-item"><span class="ln-swatch ln-s-close"></span> Close to its limit</span>
+      <span class="ln-key-item"><span class="ln-ring"></span> Transformer at its limit</span>
+      <span class="ln-key-item"><span class="ln-swatch ln-s-out"></span> Out of service</span>
+      <span class="ln-key-item"><span class="ln-swatch ln-s-base"></span> Other lines (thicker is higher voltage)</span>
+      <span class="ln-key-item"><span class="ln-swatch ln-s-dc"></span> DC links (Murraylink, Basslink)</span>
+    </div>
+    <p class="ln-note">Arrows show the flow between regions. The percentage is how much of its limit each link is using now; links turn amber from 80%. Other lines turn amber when a limit on them is close to binding. Point at or tap a line to see what limits it. Routes and substation positions are approximate.</p>
+  </div>
+
+  <div class="ln-card" id="links-card">
+    <h2>Between regions at this time</h2>
+    <div class="ln-links" id="links" data-draw="links" data-source="flows limits"></div>
+    <p class="ln-note">For each link: its flow, how far it could go each way and the constraint setting that limit, whether or not it binds. AEMO's dispatch engine works these limits out with everything else held as dispatched.</p>
+  </div>
+
+  <div class="ln-card" id="limits-card">
+    <h2>Limits binding at this time</h2>
+    <div class="ln-tablewrap">
+      <table class="ln-table" id="limits-table" data-source="limitsNow" data-row-key="iv,id">
+        <thead><tr><th data-field="id">Limit</th><th data-field="what">What it limits</th><th data-field="mv" class="ln-num">Marginal value ($/MWh)</th></tr></thead>
+        <tbody data-draw="ltable"></tbody>
+      </table>
+    </div>
+    <p class="ln-note">Grouped by the link or area each limit acts on. A red dot marks limits drawn on the map. Marginal value: how much the total cost of dispatch would fall if the limit were 1 MW looser. FCAS requirements and limits worth under $1/MWh are left out.</p>
+  </div>
+
+  <div class="ln-card ln-explain" id="how">
+    <h2>How to read it</h2>
+    <ul>
+      <li>A red line is at a binding limit: dispatch would be cheaper if it could carry more. The limit's marginal value, in the table, is how much cheaper per MWh each extra MW of room would make it.</li>
+      <li>Each generator's local price is its region's price shifted by those marginal values. Behind a binding limit it can sit far below the regional price, down to the −$1,000/MWh floor, while generators are still paid the regional price for what they produce.</li>
+      <li>Interconnectors carry power towards the end where it's worth more locally, which isn't always the region with the higher regional price. That's how SA can import from NSW while NSW's price is higher.</li>
+      <li>Amber means close to a limit. For a link between regions, it's using 80% or more of its limit right now. For other lines, a limit watching the line is within 50 of binding, measured in that limit equation's own units, so it isn't a percentage of the line's rating.</li>
+      <li>Between regions lists each link's limit in both directions and the constraint that sets it. "At limit" means the flow has reached that limit. "Held" means the limits both ways meet at the current flow, so it can't move unless something else in dispatch changes.</li>
+      <li>Limits without a hand-written description are read from their names, and their descriptions say so. A grey dot in the table marks limits that aren't drawn.</li>
+    </ul>
+  </div>
+
+  <details class="ln-details" id="one-tap">
+    <summary>One-tap updates</summary>
+    <p>Without a token, Update now opens GitHub, where you tap Run workflow. To update with one tap instead, and to keep the page updating every 5 minutes while it's open, save a GitHub token here. It's kept in this browser on this device and is only ever sent to GitHub.</p>
+    <ol>
+      <li>On GitHub, go to Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.</li>
+      <li>Under Repository access, choose Only select repositories and pick <b data-repo-name>this map's repository</b>.</li>
+      <li>Under Permissions, set Actions to Read and write. Pick an expiry date, generate the token and copy it.</li>
+      <li>Paste it below and tap Save.</li>
+    </ol>
+    <div class="ln-row">
+      <input class="ln-input" type="password" id="token-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub token">
+      <button class="ln-chip" type="button" data-token-save>Save</button>
+      <button class="ln-chip" type="button" data-token-remove>Remove</button>
+    </div>
+    <label class="ln-check"><input type="checkbox" id="auto-update" checked> Keep updating every 5 minutes while this page is open</label>
+    <p data-token-status aria-live="polite">No token saved on this device.</p>
+    <p>On an iPhone, the home-screen icon and Safari keep separate settings, so save the token wherever you open the page.</p>
+  </details>
+
+  <details class="ln-details" id="notes">
+    <summary>Sources, method and limits</summary>
+    <p>A GitHub Actions job downloads AEMO's newest DispatchIS files from NEMweb (Reports/Current/DispatchIS_Reports), reads the regional prices, interconnector flows, binding constraint equations and local price adjustments, and republishes this page. Data: AEMO. This page isn't affiliated with AEMO.</p>
+    <ul>
+      <li>Each limit is a constraint equation from AEMO's dispatch files. Where the map draws one, red marks the line or transformer it monitors and violet dashes mark a line it assumes is out of service.</li>
+      <li>About 165 lines, transformers and links are drawn: SA's 275 kV and main 132 kV network, Victoria outside Melbourne, NSW from Broken Hill and the Riverina to Sydney and the ACT, and Tasmania. North of Sydney isn't drawn. Line numbers and end points come from Transgrid, ElectraNet, AusNet, TasNetworks and AEMO documents. Substations are placed to within about 10–20 km and routes are schematic.</li>
+      <li>54 limits have hand-written descriptions. Any other limit is read from its name using AEMO's naming pattern. It's drawn only if its name contains a line number or transformer code drawn here, and its description says it was read from the name. Names don't always follow the pattern, so treat those as a guide.</li>
+      <li>Local price is the regional price plus AEMO's local price adjustment for that generator. The figure for EnergyConnect's NSW end is the median over generators near Buronga, Balranald, the Riverina, Wagga and far west NSW.</li>
+      <li>Each link's limits are the export and import limits AEMO's dispatch engine reports for it, with the constraints that set them (EXPORTLIMIT, IMPORTLIMIT, EXPORTGENCONID and IMPORTGENCONID in the INTERCONNECTORRES table). They're worked out with everything else held at its dispatched value. A limit below zero means the link must carry at least that much the other way.</li>
+      <li>Amber lines: each dispatch file lists about 1,000 constraint equations with the values of both sides, not just the binding ones. A line is amber when an equation watching it is within 50 of binding. AEMO writes thermal limits as generator and interconnector terms ≤ rating − line flow + the current value of those terms, so the gap is in each equation's own units (roughly MW of the terms it covers), not a share of the line's rating. In about five hours of dispatch files from 3–4 December, limits this close went on to bind within half an hour about 6 times in 10, against about 1 in 10 for those 100–300 away.</li>
+      <li>AEMO publishes measured flows and ratings for many individual lines, but only in its monthly archive, so they can't be shown live.</li>
+      <li>FCAS requirements and limits worth under $1/MWh are left out of the binding-limits table, though an FCAS requirement can still be what sets a link's limit.</li>
+      <li>GitHub's timer is set to every 5 minutes, but it can run late or skip runs when GitHub is busy, and new repositories can go hours between timed runs. Update now starts a run straight away; with a token saved under One-tap updates, the page also starts one every 5 minutes while it's open. GitHub pauses timers in repositories with no activity for 60 days; the job makes an empty commit once a month to prevent that.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+  window.lnConst = {
+    defaultIv: null,
+    swAreas: ['Balranald area, NSW', 'Riverina, NSW', 'Wagga area, NSW', 'Far west NSW'],
+    southGroup: 'Southern NSW to Sydney',
+    groupOrder: ['SA–Victoria', 'Victoria–Tasmania (Basslink)', 'Victoria–NSW', 'SA–NSW (EnergyConnect)', 'Southern NSW to Sydney', 'Within SA', 'Within Victoria', 'Central-west NSW', 'Market rules', 'Elsewhere (not mapped)'],
+    linkOrder: ['V-SA', 'V-S-MNSP1', 'T-V-MNSP1', 'VIC1-NSW1', 'NSW1-SA1'],
+    closeGap: 50,   // a line is amber when a limit on it is within this much of binding (equation units)
+    closePct: 80,   // a link is amber from this share of its limit
+    linkBetween: { 'V-SA': 'SA–Victoria', 'V-S-MNSP1': 'SA–Victoria', 'T-V-MNSP1': 'Victoria–Tasmania', 'VIC1-NSW1': 'Victoria–NSW', 'NSW1-SA1': 'SA–NSW' },
+  };
+  window.lnFmt = function (n, digits) {
+    if (n === null || n === undefined || n === '' || Number.isNaN(Number(n))) return '—';
+    const d = digits || 0;
+    return Number(n).toLocaleString('en-AU', { minimumFractionDigits: d, maximumFractionDigits: d });
+  };
+  window.lnMoney = function (n) {
+    if (n === null || n === undefined || n === '' || Number.isNaN(Number(n))) return '—';
+    const v = Number(n);
+    return (v < 0 ? '−$' : '$') + window.lnFmt(Math.abs(v), 2);
+  };
+  window.lnIntervals = function () {
+    const r = dash.data('intervals');
+    return r.status === 'ok' && Array.isArray(r.data) ? r.data : [];
+  };
+  window.lnIv = function () {
+    const ivs = window.lnIntervals();
+    const want = (dash.params() || {}).iv || window.lnConst.defaultIv;
+    if (!ivs.length) return want;
+    return ivs.some((r) => r.iv === want) ? want : ivs[ivs.length - 1].iv;
+  };
+  // how much of its limit, in the direction of flow, a link is using
+  window.lnLinkPct = function (f) {
+    if (!f || f.limit === null || f.limit === undefined) return null;
+    if (f.limit <= 0) return 100;
+    return Math.max(0, Math.min(100, Math.round((Number(f.mw) / Number(f.limit)) * 100)));
+  };
+  window.lnMinutesAgo = function (iv) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(iv || '');
+    if (!m) return null;
+    const utc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) - 10 * 3600e3; // NEM time is UTC+10
+    return Math.max(0, Math.round((Date.now() - utc) / 60000));
+  };
+  window.lnMeta = function () {
+    const m = dash.data('meta');
+    return m.status === 'ok' && m.data && m.data[0] ? m.data[0] : null;
+  };
+  window.lnSpan = function (text, source, field, where) {
+    const s = document.createElement('span');
+    s.textContent = text;
+    s.setAttribute('data-source', source);
+    s.setAttribute('data-field', field);
+    if (where) s.setAttribute('data-where', where);
+    else s.setAttribute('data-row', '0');
+    return s;
+  };
+</script>
+
+<script>
+  dash.calc('limitsNow', {
+    inputs: ['binding', 'limits'],
+    title: 'Limits binding in the chosen interval',
+    description: 'The constraint equations binding in the interval picked on the page, joined to what each one limits and which drawn lines it monitors.',
+    fn: (binding, limits) => {
+      const C = window.lnConst;
+      const iv = window.lnIv();
+      const byId = {};
+      (limits || []).forEach((l) => { byId[l.id] = l; });
+      const rank = (g) => { const i = C.groupOrder.indexOf(g); return i < 0 ? 99 : i; };
+      return (binding || []).filter((b) => b.iv === iv).map((b) => {
+        const l = byId[b.id] || {};
+        return {
+          iv: b.iv, id: b.id, mv: Number(b.mv), since: b.since,
+          group: l.group || '', short: l.short || '', what: l.what || '',
+          monitored: l.monitored || '', trip: l.trip || '', outage: l.outage || '',
+          drawn: (l.monitored || l.outage) ? 'yes' : 'no',
+        };
+      }).sort((a, b) => rank(a.group) - rank(b.group) || Math.abs(b.mv) - Math.abs(a.mv) || a.id.localeCompare(b.id));
+    },
+  });
+
+  dash.calc('closeNow', {
+    inputs: ['near', 'limits'],
+    title: 'Limits close to binding in the chosen interval',
+    description: 'Constraint equations on drawn lines that aren’t binding but are within closeGap of their right-hand side, in each equation’s own units, joined to the lines they watch.',
+    fn: (near, limits) => {
+      const C = window.lnConst;
+      const iv = window.lnIv();
+      const byId = {};
+      (limits || []).forEach((l) => { byId[l.id] = l; });
+      return (near || []).filter((r) => r.iv === iv && Number(r.gap) < C.closeGap).map((r) => {
+        const l = byId[r.id] || {};
+        return { iv: r.iv, id: r.id, gap: Number(r.gap), monitored: l.monitored || '', what: l.what || '', short: l.short || '' };
+      }).sort((a, b) => a.gap - b.gap || a.id.localeCompare(b.id));
+    },
+  });
+
+  dash.calc('summary', {
+    inputs: ['limitsNow', 'localprices', 'generators', 'intervals'],
+    title: 'Price at EnergyConnect’s NSW end',
+    description: 'For the interval picked on the page: the median local price of the generators near EnergyConnect’s NSW end (Buronga, Balranald, the Riverina, Wagga and far west NSW), where local price is the NSW price plus each generator’s local price adjustment (none listed means no adjustment), and how many limits on the lines between EnergyConnect and Sydney were binding.',
+    fn: (limitsNow, localprices, generators, intervals) => {
+      const C = window.lnConst;
+      const iv = window.lnIv();
+      const row = (intervals || []).find((r) => r.iv === iv);
+      const nsw = row ? Number(row.NSW1) : null;
+      const adj = {};
+      (localprices || []).forEach((r) => { if (r.iv === iv) adj[r.duid] = Number(r.adj); });
+      const local = (generators || []).filter((g) => C.swAreas.includes(g.area))
+        .map((g) => nsw + (adj[g.duid] || 0)).sort((a, b) => a - b);
+      const n = local.length;
+      const median = n ? (n % 2 ? local[(n - 1) / 2] : (local[n / 2 - 1] + local[n / 2]) / 2) : null;
+      const nsouth = (limitsNow || []).filter((l) => l.group === C.southGroup).length;
+      return [{ iv, swLocal: nsw === null || median === null ? null : Math.round(median * 100) / 100, swUnits: n, nsouth }];
+    },
+  });
+</script>
+
+<script>
+  (function () {
+    function ivRow() {
+      const iv = window.lnIv();
+      return window.lnIntervals().find((r) => r.iv === iv);
+    }
+    function empty(el, id) {
+      el.classList.toggle('dash-skeleton', dash.data(id).status === 'loading');
+      el.replaceChildren('—');
+    }
+    function intervalField(field, digits, money) {
+      return (el) => {
+        const r = ivRow();
+        if (!r) { empty(el, 'intervals'); return; }
+        el.classList.remove('dash-skeleton');
+        const v = money ? window.lnMoney(r[field]) : digits === undefined ? r[field] : window.lnFmt(r[field], digits);
+        el.replaceChildren(window.lnSpan(v, 'intervals', field, 'iv=' + r.iv));
+      };
+    }
+    function summaryField(field, digits, money) {
+      return (el) => {
+        const s = dash.data('summary');
+        const r = s.status === 'ok' && s.data && s.data[0];
+        if (!r || r[field] === null || r[field] === undefined) { empty(el, 'summary'); return; }
+        el.classList.remove('dash-skeleton');
+        const v = money ? window.lnMoney(r[field]) : digits === undefined ? String(r[field]) : window.lnFmt(r[field], digits);
+        el.replaceChildren(window.lnSpan(v, 'summary', field));
+      };
+    }
+    function pecField(field) {
+      return (el) => {
+        const d = dash.data('flows');
+        const iv = window.lnIv();
+        const r = d.status === 'ok' ? d.data.find((x) => x.iv === iv && x.ic === 'NSW1-SA1') : null;
+        if (!r) { empty(el, 'flows'); return; }
+        el.classList.remove('dash-skeleton');
+        const v = field === 'mw' ? window.lnFmt(r.mw) : r[field];
+        el.replaceChildren(window.lnSpan(v, 'flows', field, 'iv=' + iv + '&ic=NSW1-SA1'));
+      };
+    }
+
+    dash.draw('t-nem', intervalField('nem'));
+    dash.draw('t-day', intervalField('day'));
+    dash.draw('t-adl', intervalField('adl'));
+    dash.draw('t-nsw', intervalField('NSW1', 2, true));
+    dash.draw('t-sa', intervalField('SA1', 2, true));
+    ['SA1', 'NSW1', 'VIC1', 'TAS1'].forEach((reg) => dash.draw('p-' + reg, intervalField(reg, 2)));
+    dash.draw('t-links', (el) => {
+      const d = dash.data('flows');
+      if (d.status !== 'ok') { el.replaceChildren(); return; }
+      const iv = window.lnIv();
+      const C = window.lnConst;
+      const all = d.data.filter((r) => r.iv === iv);
+      const busy = all.filter((r) => r.state !== 'free').sort((a, b) => C.linkOrder.indexOf(a.ic) - C.linkOrder.indexOf(b.ic));
+      if (!all.length) { el.replaceChildren(); return; }
+      if (!busy.length) { el.replaceChildren('No link between regions was at a limit.'); return; }
+      const names = busy.map((r) => r.name + (r.state === 'held' ? ' (held)' : r.state === 'at minimum' ? ' (at its minimum)' : ''));
+      const list = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+      const b = document.createElement('b');
+      b.textContent = busy.length + ' of ' + all.length;
+      el.replaceChildren(b, (busy.length === 1 ? ' links between regions was at a limit: ' : ' links between regions were at a limit: ') + list + '.');
+    });
+    dash.draw('t-pecmw', pecField('mw'));
+    dash.draw('t-pecdir', pecField('dir'));
+    dash.draw('t-sw', summaryField('swLocal', 2, true));
+    dash.draw('p-sw', summaryField('swLocal', 2));
+    dash.draw('p-swn', summaryField('swUnits'));
+    dash.draw('t-nsouth', summaryField('nsouth'));
+    dash.draw('s-latest', (el) => {
+      const meta = window.lnMeta();
+      const r = meta && window.lnIntervals().find((x) => x.iv === meta.latest);
+      el.replaceChildren(r ? r.day + ', ' + r.nem : '—');
+    });
+    dash.draw('s-adl', (el) => {
+      const meta = window.lnMeta();
+      const r = meta && window.lnIntervals().find((x) => x.iv === meta.latest);
+      el.replaceChildren(r ? r.adl : '—');
+    });
+    dash.draw('s-ago', (el) => {
+      const meta = window.lnMeta();
+      const ago = meta ? window.lnMinutesAgo(meta.latest) : null;
+      el.replaceChildren(ago === null ? '—' : ago < 1 ? 'just now' : ago === 1 ? '1 minute ago'
+        : ago < 90 ? ago + ' minutes ago' : Math.round(ago / 60) + ' hours ago');
+    });
+    dash.draw('viol', (el) => {
+      const r = ivRow();
+      if (!r || !r.violated) { el.replaceChildren('—'); return; }
+      el.replaceChildren(window.lnSpan(r.violated, 'intervals', 'violated', 'iv=' + r.iv));
+    });
+    dash.draw('slider', (inp) => {
+      const ivs = window.lnIntervals();
+      if (!ivs.length) return;
+      const iv = window.lnIv();
+      inp.min = '0';
+      inp.max = String(ivs.length - 1);
+      inp.value = String(Math.max(0, ivs.findIndex((r) => r.iv === iv)));
+      const r = ivs.find((x) => x.iv === iv) || {};
+      inp.setAttribute('aria-valuetext', (r.day || '') + ' ' + (r.nem || '') + ' NEM time');
+    });
+  })();
+</script>
+
+<script>
+  (function () {
+    function enc(v) { return encodeURIComponent(String(v)); }
+    function msgRow(tbody, cols, text) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = cols;
+      td.className = 'ln-note';
+      td.textContent = text;
+      tr.append(td);
+      tbody.replaceChildren(tr);
+    }
+    function td(content, cls) {
+      const c = document.createElement('td');
+      if (cls) c.className = cls;
+      c.append(content);
+      return c;
+    }
+    function code(text) {
+      const c = document.createElement('span');
+      c.className = 'ln-code';
+      c.textContent = text;
+      return c;
+    }
+
+    dash.draw('ltable', (tbody) => {
+      const d = dash.data('limitsNow');
+      if (d.status === 'error') { msgRow(tbody, 3, 'The list of limits did not load.'); return; }
+      if (d.status !== 'ok' || !Array.isArray(d.data)) { tbody.replaceChildren(); return; }
+      if (!d.data.length) { msgRow(tbody, 3, 'No network limit was binding.'); return; }
+      const out = [];
+      let last = null;
+      d.data.forEach((r) => {
+        if (r.group !== last) {
+          last = r.group;
+          const gr = document.createElement('tr');
+          gr.className = 'ln-grouprow';
+          const th = document.createElement('th');
+          th.colSpan = 3;
+          th.scope = 'colgroup';
+          th.textContent = r.group || 'Other';
+          gr.append(th);
+          out.push(gr);
+        }
+        const tr = document.createElement('tr');
+        tr.setAttribute('data-key', enc(r.iv) + ',' + enc(r.id));
+        const idc = document.createElement('td');
+        idc.className = 'ln-id';
+        const dot = document.createElement('span');
+        dot.className = 'ln-dot' + (r.drawn === 'yes' ? '' : ' ln-dot-off');
+        dot.setAttribute('aria-label', r.drawn === 'yes' ? 'On the map' : 'Not on the map');
+        dot.setAttribute('role', 'img');
+        idc.append(dot, code(r.id));
+        tr.append(idc, td(r.what), td(window.lnFmt(r.mv), 'ln-num'));
+        out.push(tr);
+      });
+      tbody.replaceChildren(...out);
+    });
+
+    // the constraint and what it does, for the between-regions card
+    function setBy(id, lim, withWhat) {
+      const out = [code(id)];
+      const l = lim[id];
+      if (withWhat && l && l.what) out.push(': ' + l.what);
+      else if (!withWhat && l && l.short) out.push(' (' + l.short + ')');
+      return out;
+    }
+    function para(cls, parts) {
+      const p = document.createElement('p');
+      if (cls) p.className = cls;
+      p.append(...parts.filter((x) => x !== null && x !== undefined && x !== ''));
+      return p;
+    }
+    function mwText(n) { return window.lnFmt(n) + ' MW'; }
+    function add(parent, node) { if (node) parent.append(node); }
+    // the other direction: a cap that way, or (below zero) a floor this way
+    function otherWay(r, lim) {
+      if (r.backLimit === null || r.backLimit === undefined) return null;
+      const by = r.backBy ? [', set by ', ...setBy(r.backBy, lim, false)] : [];
+      if (r.backLimit > 0) return para('ln-other', ['Other way (' + r.back + '): up to ' + mwText(r.backLimit), ...by, '.']);
+      if (r.backLimit === 0) return para('ln-other', ['Other way (' + r.back + '): none allowed', ...by, '.']);
+      return para('ln-other', ['Other way (' + r.back + '): none. It must carry at least ' + mwText(-r.backLimit) + ' ' + r.dir, ...by, '.']);
+    }
+    function linkBlock(r, lim, iv) {
+      const C = window.lnConst;
+      const box = document.createElement('div');
+      box.className = 'ln-link';
+      box.setAttribute('data-key', enc(r.iv) + ',' + enc(r.ic));
+      const head = document.createElement('div');
+      head.className = 'ln-link-head';
+      const name = document.createElement('span');
+      const nb = document.createElement('b');
+      nb.textContent = r.name;
+      const between = document.createElement('span');
+      between.className = 'ln-muted';
+      between.textContent = ' · ' + (C.linkBetween[r.ic] || '');
+      name.append(nb, between);
+      const flow = document.createElement('span');
+      flow.className = 'ln-link-flow';
+      const mw = document.createElement('b');
+      mw.append(window.lnSpan(window.lnFmt(r.mw), 'flows', 'mw', 'iv=' + iv + '&ic=' + r.ic));
+      flow.append(mw, ' MW ' + r.dir);
+      const st = document.createElement('span');
+      const pct = window.lnLinkPct(r);
+      const atCap = r.state === 'at limit' || r.state === 'held';
+      st.className = 'ln-state' + (atCap ? ' ln-state-hot' : pct !== null && pct >= C.closePct ? ' ln-state-close' : '');
+      st.textContent = r.state === 'free' ? (pct === null ? 'below limit' : pct + '% of limit') : r.state;
+      flow.append(st);
+      head.append(name, flow);
+      box.append(head);
+      const cap = r.limitBy ? [' Set by ', ...setBy(r.limitBy, lim, true)] : [];
+      if (r.state === 'held') {
+        box.append(para('', ['Held at ' + mwText(r.mw) + ': the limits both ways meet at this flow.']));
+        if (r.limitBy) box.append(para('', ['Can’t go higher because of ', ...setBy(r.limitBy, lim, true)]));
+        if (r.backBy) box.append(para('', ['Can’t go lower because of ', ...setBy(r.backBy, lim, true)]));
+      } else if (r.state === 'at limit') {
+        box.append(para('', ['At its limit of ' + mwText(r.limit) + ' ' + r.dir + '.', ...cap]));
+        add(box, otherWay(r, lim));
+      } else if (r.state === 'at minimum') {
+        box.append(para('', ['At its minimum: it must carry at least ' + mwText(-r.backLimit) + ' ' + r.dir + '.', ...(r.backBy ? [' Set by ', ...setBy(r.backBy, lim, true)] : [])]));
+        if (r.limit !== null && r.limit !== undefined) box.append(para('ln-other', ['Limit ' + r.dir + ': ' + mwText(r.limit), ...(r.limitBy ? [', set by ', ...setBy(r.limitBy, lim, false)] : []), '.']));
+      } else {
+        const room = r.limit === null || r.limit === undefined ? null : Math.max(0, r.limit - r.mw);
+        const pct = window.lnLinkPct(r);
+        box.append(para('', [room === null ? 'Limit not reported.' : 'Using ' + pct + '% of its limit: room for ' + mwText(room) + ' more ' + r.dir + ' (limit ' + mwText(r.limit) + ').', ...cap]));
+        add(box, otherWay(r, lim));
+      }
+      return box;
+    }
+
+    dash.draw('links', (box) => {
+      const d = dash.data('flows');
+      const note = (text) => { const p = document.createElement('p'); p.className = 'ln-note'; p.textContent = text; return p; };
+      if (d.status === 'error') { box.replaceChildren(note('The flows between regions did not load.')); return; }
+      if (d.status !== 'ok') { box.replaceChildren(); return; }
+      const iv = window.lnIv();
+      const C = window.lnConst;
+      const lim = {};
+      const L = dash.data('limits');
+      (L.status === 'ok' ? L.data : []).forEach((l) => { lim[l.id] = l; });
+      const rows = d.data.filter((r) => r.iv === iv).sort((a, b) => C.linkOrder.indexOf(a.ic) - C.linkOrder.indexOf(b.ic));
+      if (!rows.length) { box.replaceChildren(note('No flows between regions in this interval.')); return; }
+      box.replaceChildren(...rows.map((r) => linkBlock(r, lim, iv)));
+    });
+  })();
+</script>
+
+<script>
+  (function () {
+    const NS = 'http://www.w3.org/2000/svg';
+    const VIEWS = {
+      corridor: { lon0: 137.45, lon1: 151.4, lat0: -39.7, lat1: -31.8, minPri: 1, name: 'SA to Sydney' },
+      sa: { lon0: 135.6, lon1: 141.3, lat0: -38.2, lat1: -32.15, minPri: 3, name: 'South Australia' },
+      south: { lon0: 146.7, lon1: 151.25, lat0: -36.45, lat1: -33.2, minPri: 3, name: 'Wagga to Sydney' },
+      west: { lon0: 138.3, lon1: 144.0, lat0: -35.9, lat1: -33.3, minPri: 3, name: 'SA and Murraylink' },
+      tas: { lon0: 141.3, lon1: 149.3, lat0: -43.75, lat1: -35.75, minPri: 3, name: 'Victoria and Tasmania' },
+    };
+    const MAX_H = 680;
+    const KV_WIDTH = { 500: 2.6, 400: 2.2, 330: 1.9, 275: 1.6, 220: 1.4, 150: 1.6, 132: 1.0, 110: 0.9 };
+
+    function el(tag, attrs, parent) {
+      const n = document.createElementNS(NS, tag);
+      for (const k in attrs || {}) n.setAttribute(k, attrs[k]);
+      if (parent) parent.appendChild(n);
+      return n;
+    }
+    function pts(s) {
+      return String(s || '').trim().split(' ').filter(Boolean).map((p) => p.split(',').map(Number)).filter((p) => p.length === 2 && !p.some(Number.isNaN));
+    }
+    function projector(view, width) {
+      const k = Math.cos(((view.lat0 + view.lat1) / 2) * Math.PI / 180);
+      const s = width / ((view.lon1 - view.lon0) * k);
+      return { h: (view.lat1 - view.lat0) * s, x: (lon) => (lon - view.lon0) * k * s, y: (lat) => (view.lat1 - lat) * s };
+    }
+    function aspect(view) {
+      const k = Math.cos(((view.lat0 + view.lat1) / 2) * Math.PI / 180);
+      return ((view.lon1 - view.lon0) * k) / (view.lat1 - view.lat0);
+    }
+    function pathD(list) {
+      return list.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('');
+    }
+    function overall(ids) {
+      const st = ids.map((id) => dash.data(id).status);
+      if (st.includes('error')) return 'error';
+      if (st.every((s) => s === 'ok')) return 'ok';
+      return st.includes('loading') ? 'loading' : 'other';
+    }
+    function longest(list) {
+      let bi = 0, bl = -1;
+      for (let i = 0; i < list.length - 1; i++) {
+        const l = Math.hypot(list[i + 1][0] - list[i][0], list[i + 1][1] - list[i][1]);
+        if (l > bl) { bl = l; bi = i; }
+      }
+      return bi;
+    }
+    function segDist(px, py, a, b) {
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const len = dx * dx + dy * dy;
+      let t = len ? ((px - a[0]) * dx + (py - a[1]) * dy) / len : 0;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(px - (a[0] + t * dx), py - (a[1] + t * dy));
+    }
+    function textWidth(text, size, bold) { return String(text).length * size * (bold ? 0.6 : 0.55); }
+
+    // greedy label placement: try each candidate, keep the first that fits
+    function placer(width, height) {
+      const boxes = [];
+      const fits = (b, overLines) => b.x >= 2 && b.y >= 2 && b.x + b.w <= width - 2 && b.y + b.h <= height - 2 &&
+        !boxes.some((o) => !(overLines && o.line) && b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y);
+      return {
+        // soft blocks (station dots, limited lines) may be covered when nothing else fits; labels and
+        // arrows may not. overLines lets a label sit on a limited line, as small station names may.
+        block(x, y, w, h, soft, line) { boxes.push({ x, y, w, h, soft: !!soft, line: !!line }); },
+        place(lines, cands, force, overLines) {
+          const w = Math.max(...lines.map((l) => textWidth(l.text, l.size, l.bold))) + 4;
+          const h = lines.reduce((s, l) => s + l.size + 2, 0) + 2;
+          for (const c of cands) {
+            const x = c.anchor === 'end' ? c.x - w : c.anchor === 'middle' ? c.x - w / 2 : c.x;
+            const b = { x, y: c.y - lines[0].size, w, h };
+            if (fits(b, overLines)) { boxes.push(b); return c; }
+          }
+          if (force) {
+            // least overlap with what is already placed, kept inside the frame
+            let best = null, bo = Infinity;
+            for (const c of cands) {
+              const x0 = c.anchor === 'end' ? c.x - w : c.anchor === 'middle' ? c.x - w / 2 : c.x;
+              const x = Math.max(2, Math.min(width - 2 - w, x0));
+              const y = Math.max(2, Math.min(height - 2 - h, c.y - lines[0].size));
+              const b = { x, y, w, h };
+              const o = boxes.reduce((s, q) => s + (q.soft ? 1 : 25) * Math.max(0, Math.min(b.x + b.w, q.x + q.w) - Math.max(b.x, q.x)) * Math.max(0, Math.min(b.y + b.h, q.y + q.h) - Math.max(b.y, q.y)), 0);
+              if (o < bo) { bo = o; best = { b, c, dx: x - x0 }; }
+            }
+            boxes.push(best.b);
+            return { x: best.c.x + best.dx, y: best.b.y + lines[0].size, anchor: best.c.anchor };
+          }
+          return null;
+        },
+      };
+    }
+    function around(x, y, r) {
+      const out = [];
+      [r, r + 9, r + 20].forEach((d) => {
+        out.push({ x: x + d, y: y + 4, anchor: 'start' }, { x: x - d, y: y + 4, anchor: 'end' },
+          { x, y: y - d, anchor: 'middle' }, { x, y: y + d + 9, anchor: 'middle' },
+          { x: x + d, y: y - d + 2, anchor: 'start' }, { x: x - d, y: y - d + 2, anchor: 'end' },
+          { x: x + d, y: y + d + 6, anchor: 'start' }, { x: x - d, y: y + d + 6, anchor: 'end' });
+      });
+      return out;
+    }
+    // the middle of the longest part of a line that is on screen, or null
+    function visibleMid(list, W, H, pad) {
+      const inside = (q) => q[0] >= pad && q[0] <= W - pad && q[1] >= pad && q[1] <= H - pad;
+      if (list.length === 1) return inside(list[0]) ? { at: list[0], a: list[0], b: list[0] } : null;
+      let best = null, bl = 6;
+      for (let i = 0; i < list.length - 1; i++) {
+        const a = list[i], b = list[i + 1];
+        let t0 = 0, t1 = 1;
+        const dx = b[0] - a[0], dy = b[1] - a[1];
+        const pp = [-dx, dx, -dy, dy], qq = [a[0] - pad, W - pad - a[0], a[1] - pad, H - pad - a[1]];
+        let ok = true;
+        for (let k = 0; k < 4 && ok; k++) {
+          if (pp[k] === 0) { if (qq[k] < 0) ok = false; continue; }
+          const r = qq[k] / pp[k];
+          if (pp[k] < 0) { if (r > t1) ok = false; else if (r > t0) t0 = r; } else { if (r < t0) ok = false; else if (r < t1) t1 = r; }
+        }
+        if (!ok) continue;
+        const l = Math.hypot(dx, dy) * (t1 - t0);
+        if (l > bl) { bl = l; const tm = (t0 + t1) / 2; best = { at: [a[0] + tm * dx, a[1] + tm * dy], a, b }; }
+      }
+      return best;
+    }
+    function drawLabel(parent, c, lines) {
+      let y = c.y;
+      lines.forEach((l) => {
+        const t = el('text', { x: c.x.toFixed(1), y: y.toFixed(1), 'text-anchor': c.anchor, class: l.cls }, parent);
+        if (l.mark) {
+          const v = el('tspan', {}, t);
+          v.textContent = l.mark.text;
+          v.setAttribute('data-source', l.mark.source);
+          v.setAttribute('data-field', l.mark.field);
+          v.setAttribute('data-where', l.mark.where);
+          const u = el('tspan', {}, t);
+          u.textContent = l.rest;
+        } else {
+          t.textContent = l.text;
+        }
+        y += l.size + 2;
+      });
+    }
+
+    function showTip(made, hit) {
+      const tip = made.tip;
+      const e = hit.e;
+      const head = document.createElement('div');
+      const b = document.createElement('b');
+      b.textContent = (e.number ? 'Line ' + e.number + ': ' : '') + e.name;
+      const meta = document.createElement('span');
+      meta.className = 'ln-tipmuted';
+      meta.textContent = ' · ' + (e.kind === 'dc' ? 'DC link' : e.kv + ' kV' + (e.kind === 'tx' ? ' transformers' : ''));
+      head.append(b, meta);
+      const parts = [head];
+      const iv = window.lnIv();
+      if (hit.flow) {
+        const f = hit.flow;
+        const p = document.createElement('div');
+        p.append(f.name + ': ', window.lnSpan(window.lnFmt(f.mw), 'flows', 'mw', 'iv=' + iv + '&ic=' + f.ic), ' MW, ' + f.dir + (f.state !== 'free' ? ' (' + f.state + ')' : ''));
+        parts.push(p);
+        if (f.limit !== null && f.limit !== undefined) {
+          const q = document.createElement('div');
+          q.className = 'ln-tipmuted';
+          q.append('Using ' + window.lnLinkPct(f) + '% of its ' + window.lnFmt(f.limit) + ' MW limit ' + f.dir);
+          if (f.limitBy) {
+            const id = document.createElement('span');
+            id.className = 'ln-code';
+            id.textContent = f.limitBy;
+            q.append(', set by ', id);
+          }
+          parts.push(q);
+        }
+      }
+      const ul = document.createElement('ul');
+      hit.hot.forEach((l) => {
+        const li = document.createElement('li');
+        const id = document.createElement('span');
+        id.className = 'ln-code';
+        id.textContent = l.id;
+        li.append(id, ': ' + l.what + ' Marginal value ', window.lnSpan(window.lnFmt(l.mv), 'limitsNow', 'mv', 'iv=' + iv + '&id=' + encodeURIComponent(l.id)), ' $/MWh.');
+        ul.append(li);
+      });
+      (hit.close || []).forEach((l) => {
+        const li = document.createElement('li');
+        const id = document.createElement('span');
+        id.className = 'ln-code';
+        id.textContent = l.id;
+        li.append('Close to binding: ', id, ': ' + l.what + ' ', window.lnSpan(window.lnFmt(l.gap), 'closeNow', 'gap', 'iv=' + iv + '&id=' + encodeURIComponent(l.id)), ' from binding, in the equation’s own units.');
+        ul.append(li);
+      });
+      hit.out.forEach((l) => {
+        const li = document.createElement('li');
+        li.append('Out of service, as assumed by ' + l.id + '.');
+        ul.append(li);
+      });
+      hit.trip.forEach((l) => {
+        const li = document.createElement('li');
+        li.append('Its possible loss is what ' + l.id + ' guards against.');
+        ul.append(li);
+      });
+      if (!ul.children.length) {
+        const li = document.createElement('li');
+        li.textContent = 'Not at a limit in this interval.';
+        ul.append(li);
+      }
+      if (ul.children.length) parts.push(ul);
+      tip.replaceChildren(...parts);
+      tip.hidden = false;
+      const sr = made.svg.getBoundingClientRect();
+      const rr = made.root.getBoundingClientRect();
+      const k = made.width ? sr.width / made.width : 1;
+      const rx = sr.left - rr.left + hit.x * k, ry = sr.top - rr.top + hit.y * k;
+      const w = tip.offsetWidth, h = tip.offsetHeight;
+      let left = rx + 12, top = ry + 12;
+      if (left + w > rr.width - 4) left = Math.max(4, rx - w - 12);
+      if (top + h > rr.height - 4) top = Math.max(4, ry - h - 12);
+      tip.style.left = left + 'px';
+      tip.style.top = top + 'px';
+    }
+
+    function hitTest(made, x, y) {
+      let best = null, bd = 13;
+      for (const it of made.items || []) {
+        let d;
+        if (it.e.kind === 'tx') d = Math.hypot(it.pts[0][0] - x, it.pts[0][1] - y) - 6;
+        else {
+          d = Infinity;
+          for (let i = 0; i < it.pts.length - 1; i++) d = Math.min(d, segDist(x, y, it.pts[i], it.pts[i + 1]));
+        }
+        const bonus = it.hot.length || it.out.length || it.level ? 4 : 0;
+        if (d - bonus < bd) { bd = d - bonus; best = it; }
+      }
+      return best;
+    }
+    function select(made, it, x, y) {
+      made.selLayer.replaceChildren();
+      if (!it) { made.tip.hidden = true; made.selected = null; return; }
+      made.selected = it.e.id;
+      if (it.e.kind === 'tx') el('circle', { cx: it.pts[0][0].toFixed(1), cy: it.pts[0][1].toFixed(1), r: 12, class: 'ln-sel' }, made.selLayer);
+      else el('path', { d: pathD(it.pts), class: 'ln-sel' }, made.selLayer);
+      showTip(made, { e: it.e, hot: it.hot, out: it.out, trip: it.trip, close: it.close, flow: it.flow, x: x === undefined ? it.mid[0] : x, y: y === undefined ? it.mid[1] : y });
+    }
+
+    dash.draw('map', {
+      mount(root) {
+        const svg = el('svg', { role: 'img' });
+        const tip = document.createElement('div');
+        tip.className = 'ln-tip';
+        tip.hidden = true;
+        root.append(svg, tip);
+        const made = { root, svg, tip, items: [], selected: null, width: 0, selLayer: null };
+        const local = (ev) => {
+          const r = svg.getBoundingClientRect();
+          const k = made.width ? r.width / made.width : 1;
+          return [(ev.clientX - r.left) / k, (ev.clientY - r.top) / k];
+        };
+        svg.addEventListener('pointermove', (ev) => {
+          if (ev.pointerType !== 'mouse' || !made.selLayer) return;
+          const [x, y] = local(ev);
+          const it = hitTest(made, x, y);
+          if ((it && it.e.id) !== made.selected) select(made, it, x, y);
+        });
+        svg.addEventListener('pointerleave', (ev) => { if (ev.pointerType === 'mouse' && made.selLayer) select(made, null); });
+        svg.addEventListener('click', (ev) => {
+          if (!made.selLayer) return;
+          const [x, y] = local(ev);
+          const it = hitTest(made, x, y);
+          select(made, it && it.e.id === made.selected && ev.pointerType !== 'mouse' ? null : it, x, y);
+        });
+        return made;
+      },
+      update(root, made) {
+        const svg = made.svg;
+        const st = overall(['geo', 'stations', 'elements', 'flows', 'limitsNow', 'intervals']);
+        if (st !== 'ok') {
+          root.classList.toggle('dash-skeleton', st === 'loading');
+          svg.replaceChildren();
+          made.items = [];
+          made.selLayer = null;
+          made.tip.hidden = true;
+          if (st === 'error') {
+            svg.setAttribute('viewBox', '0 0 300 30');
+            svg.style.width = '300px';
+            el('text', { x: 0, y: 18, class: 'ln-msg' }, svg).textContent = 'The map data did not load.';
+          }
+          return;
+        }
+        root.classList.remove('dash-skeleton');
+        const p = dash.params() || {};
+        const viewName = VIEWS[p.view] ? p.view : 'corridor';
+        const view = VIEWS[viewName];
+        const avail = Math.max(260, Math.floor(root.clientWidth || 600));
+        const width = Math.min(avail, Math.round(MAX_H * aspect(view)));
+        const P = projector(view, width);
+        const H = Math.round(P.h);
+        made.width = width;
+        svg.setAttribute('viewBox', '0 0 ' + width + ' ' + H);
+        svg.style.width = width + 'px';
+        svg.replaceChildren();
+        const iv = window.lnIv();
+        const ivRow = window.lnIntervals().find((r) => r.iv === iv) || {};
+        const small = width < 520;
+
+        // which drawn elements are limited, out of service or guarded against now
+        const limits = dash.data('limitsNow').data || [];
+        const hot = {}, out = {}, trip = {};
+        limits.forEach((l) => {
+          String(l.monitored).split(' ').filter(Boolean).forEach((e) => { (hot[e] = hot[e] || []).push(l); });
+          String(l.outage).split(' ').filter(Boolean).forEach((e) => { (out[e] = out[e] || []).push(l); });
+          String(l.trip).split(' ').filter(Boolean).forEach((e) => { (trip[e] = trip[e] || []).push(l); });
+        });
+        // lines with a limit close to binding (amber), from the full list of constraint equations
+        const cn = dash.data('closeNow');
+        const close = {};
+        (cn.status === 'ok' ? cn.data : []).forEach((l) => {
+          String(l.monitored).split(' ').filter(Boolean).forEach((e) => { (close[e] = close[e] || []).push(l); });
+        });
+        const C = window.lnConst;
+
+        const defs = el('defs', {}, svg);
+        const clipId = 'ln-clip-' + viewName;
+        el('rect', { x: 0, y: 0, width, height: H }, el('clipPath', { id: clipId }, defs));
+        const g = el('g', { 'clip-path': 'url(#' + clipId + ')' }, svg);
+        el('rect', { x: 0, y: 0, width, height: H, class: 'ln-sea' }, g);
+        const geo = dash.data('geo').data;
+        geo.filter((r) => r.kind === 'land').forEach((r) => el('path', { d: pathD(pts(r.coords).map((q) => [P.x(q[0]), P.y(q[1])])) + 'Z', class: 'ln-land' }, g));
+        geo.filter((r) => r.kind === 'border').forEach((r) => el('path', { d: pathD(pts(r.coords).map((q) => [P.x(q[0]), P.y(q[1])])), class: 'ln-border' }, g));
+        const place = placer(width, H);
+        geo.filter((r) => r.kind === 'region').forEach((r) => {
+          const q = pts(r.coords)[0];
+          if (!q) return;
+          const c = place.place([{ text: r.label, size: 12, bold: true }], [{ x: P.x(q[0]), y: P.y(q[1]), anchor: 'middle' }], false);
+          if (c) drawLabel(g, c, [{ text: r.label, size: 12, cls: 'ln-regname' }]);
+        });
+
+        const flows = {};
+        dash.data('flows').data.forEach((f) => { if (f.iv === iv) flows[f.ic] = f; });
+        const stations = {};
+        dash.data('stations').data.forEach((s) => { stations[s.id] = s; });
+        const items = [];
+        const base = el('g', {}, g), closeL = el('g', {}, g), hotL = el('g', {}, g), marks = el('g', {}, g);
+        dash.data('elements').data.forEach((e) => {
+          const list = pts(e.coords).map((q) => [P.x(q[0]), P.y(q[1])]);
+          if (!list.length) return;
+          const it = { e, pts: list, hot: hot[e.id] || [], out: out[e.id] || [], trip: trip[e.id] || [], flow: e.ic ? flows[e.ic] : null };
+          // red at a limit, amber close: a link by the share of its limit it's using, other lines by
+          // how near a limit on them is to binding
+          it.close = e.ic ? [] : (close[e.id] || []);
+          const f = it.flow;
+          const atCap = !!f && (f.state === 'at limit' || f.state === 'held');
+          const pct = window.lnLinkPct(f);
+          it.level = it.out.length ? '' : (it.hot.length || atCap) ? 'hot'
+            : (e.ic ? pct !== null && pct >= C.closePct : it.close.length > 0) ? 'close' : '';
+          const i = longest(list);
+          it.mid = list.length > 1 ? [(list[i][0] + list[i + 1][0]) / 2, (list[i][1] + list[i + 1][1]) / 2] : list[0];
+          items.push(it);
+          if (e.kind === 'tx') return;
+          const w = KV_WIDTH[e.kv] || 1.2;
+          el('path', { d: pathD(list), class: 'ln-el' + (e.ic ? ' ln-ic' : '') + (e.kind === 'dc' ? ' ln-dc' : ''), 'stroke-width': w }, base);
+          if (it.out.length) {
+            el('path', { d: pathD(list), class: 'ln-halo', 'stroke-width': 7 }, hotL);
+            el('path', { d: pathD(list), class: 'ln-out' }, hotL);
+          } else if (it.level === 'hot') {
+            const hw = e.kv >= 275 ? 5 : 4;
+            el('path', { d: pathD(list), class: 'ln-halo', 'stroke-width': hw + 4 }, hotL);
+            el('path', { d: pathD(list), class: 'ln-hot', 'stroke-width': hw }, hotL);
+          } else if (it.level === 'close') {
+            const hw = e.kv >= 275 ? 4.5 : 3.5;
+            el('path', { d: pathD(list), class: 'ln-halo', 'stroke-width': hw + 4 }, closeL);
+            el('path', { d: pathD(list), class: 'ln-close', 'stroke-width': hw }, closeL);
+          }
+        });
+        // transformer rings
+        items.filter((it) => it.e.kind === 'tx' && it.level).forEach((it) => {
+          el('circle', { cx: it.pts[0][0].toFixed(1), cy: it.pts[0][1].toFixed(1), r: 8, class: 'ln-txring' + (it.level === 'close' ? ' ln-txclose' : '') }, marks);
+        });
+
+        // stations
+        const inView = (x, y) => x >= -2 && x <= width + 2 && y >= -2 && y <= H + 2;
+        Object.values(stations).forEach((s) => {
+          const x = P.x(s.lon), y = P.y(s.lat);
+          if (!inView(x, y)) return;
+          // minor substations get a smaller dot in the overview, so the lines carry the picture
+          el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: s.priority > view.minPri + 1 ? 1.4 : small ? 2 : 2.4, class: 'ln-stn' }, marks);
+          place.block(x - 3, y - 3, 6, 6, true);
+        });
+        // interconnector arrows
+        items.forEach((it) => { it.vis = visibleMid(it.pts, width, H, 8); });
+        const nHot = items.filter((it) => it.vis && it.level === 'hot').length;
+        const nClose = items.filter((it) => it.vis && it.level === 'close').length;
+        svg.setAttribute('aria-label', 'Map of the grid, ' + view.name + ', at ' + (ivRow.nem || '') + ' NEM time on ' + (ivRow.day || '') + ', with ' + nHot + ' lines, links or transformers at a limit drawn in red, ' + nClose + ' close to a limit in amber, and lines out of service dashed.');
+        items.filter((it) => it.e.flowLabel && it.flow && it.vis).forEach((it) => {
+          const f = it.flow;
+          if (Math.abs(Number(f.flow)) < 1) return;
+          let a = it.vis.a, b = it.vis.b;
+          if (Number(f.flow) < 0) [a, b] = [b, a];
+          const ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+          const m = it.vis.at;
+          el('path', { d: 'M7,0L-6,-5.5L-6,5.5Z', transform: 'translate(' + m[0].toFixed(1) + ',' + m[1].toFixed(1) + ') rotate(' + ang.toFixed(1) + ')', class: 'ln-arrow' }, marks);
+          place.block(m[0] - 7, m[1] - 7, 14, 14);
+        });
+
+        // labels: out-of-service first, then limited lines, interconnector flows, stations
+        const lab = el('g', {}, g);
+        const offs = small ? 7 : 9;
+        const terse = small && viewName === 'corridor';
+        function grouped(list, key) {
+          const gs = new Map();
+          list.forEach((it) => {
+            const k = key(it);
+            if (!gs.has(k)) gs.set(k, []);
+            gs.get(k).push(it);
+          });
+          return [...gs.values()];
+        }
+        function nameOf(group) {
+          const nums = group.map((it) => it.e.number).filter(Boolean);
+          if (nums.every((n) => /^[0-9]+$/.test(n))) nums.sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+          if (nums.length === group.length) return (nums.length > 1 ? 'Lines ' : 'Line ') + nums.join(', ');
+          return group.map((it) => it.e.short).join(' · ');
+        }
+        function centre(group) {
+          const xs = group.map((it) => it.vis.at[0]), ys = group.map((it) => it.vis.at[1]);
+          return [xs.reduce((a, b) => a + b, 0) / xs.length, ys.reduce((a, b) => a + b, 0) / ys.length];
+        }
+        grouped(items.filter((it) => it.out.length && it.vis && it.e.kind !== 'tx'), (it) => it.out.map((l) => l.id).sort().join('|')).forEach((gr) => {
+          const [x, y] = centre(gr);
+          const lines = [{ text: nameOf(gr), size: 11, bold: true, cls: 'ln-outlabel' }];
+          if (!terse) lines.push({ text: 'out of service', size: 10, cls: 'ln-sublabel' });
+          drawLabel(lab, place.place(lines, around(x, y, offs), true), lines);
+        });
+        grouped(items.filter((it) => it.hot.length && !it.out.length && !it.e.ic && it.vis), (it) => it.hot.map((l) => l.id).sort().join('|')).forEach((gr) => {
+          const [x, y] = centre(gr);
+          const sub = [...new Set(gr[0].hot.map((l) => l.short).filter(Boolean))].join(', ');
+          const lines = [{ text: nameOf(gr), size: 11, bold: true, cls: 'ln-hotlabel' }];
+          if (sub && !terse) lines.push({ text: sub, size: 10, cls: 'ln-sublabel' });
+          drawLabel(lab, place.place(lines, around(x, y, gr[0].e.kind === 'tx' ? 11 : offs), true), lines);
+        });
+        // labels placed from here on keep off the red and violet lines where they can
+        items.filter((it) => (it.hot.length || it.out.length) && it.e.kind !== 'tx').forEach((it) => {
+          for (let i = 0; i < it.pts.length - 1; i++) {
+            const a = it.pts[i], b = it.pts[i + 1];
+            const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4));
+            for (let k = 0; k <= n; k++) {
+              const x = a[0] + (b[0] - a[0]) * k / n, y = a[1] + (b[1] - a[1]) * k / n;
+              if (inView(x, y)) place.block(x - 2, y - 2, 4, 4, true, true);
+            }
+          }
+        });
+        items.filter((it) => it.e.flowLabel && it.flow && it.vis).forEach((it) => {
+          const f = it.flow;
+          const icHot = items.some((o) => o.e.ic === it.e.ic && o.hot.length);
+          const busy = f.state === 'at limit' || f.state === 'held' || icHot;
+          const pct = window.lnLinkPct(f);
+          // a link at a limit says so (red alone on a phone-sized overview); otherwise the share of
+          // its limit it's using
+          const extra = busy ? (terse ? '' : ' · ' + (f.state !== 'free' && f.state !== 'at minimum' ? f.state : 'at limit'))
+            : pct === null ? '' : ' · ' + pct + '%' + (terse ? '' : ' of limit');
+          const lines = [
+            { text: f.name, size: 10.5, cls: 'ln-icname' },
+            { text: window.lnFmt(f.mw) + ' MW' + extra, size: 11, bold: true, cls: 'ln-icmw' + (busy ? ' ln-hotlabel' : ''),
+              mark: { text: window.lnFmt(f.mw), source: 'flows', field: 'mw', where: 'iv=' + iv + '&ic=' + f.ic }, rest: ' MW' + extra },
+          ];
+          const c = place.place(lines, around(it.vis.at[0], it.vis.at[1], 10), true);
+          drawLabel(lab, c, lines);
+        });
+        // amber lines get a name too when there's room, except on the phone-sized overview
+        if (!terse) {
+          grouped(items.filter((it) => it.level === 'close' && !it.e.ic && it.vis), (it) => it.close.map((l) => l.id).sort().join('|')).forEach((gr) => {
+            const [x, y] = centre(gr);
+            const lines = [{ text: nameOf(gr), size: 10.5, bold: true, cls: 'ln-closelabel' }, { text: 'close to a limit', size: 10, cls: 'ln-sublabel' }];
+            const c = place.place(lines, around(x, y, gr[0].e.kind === 'tx' ? 11 : offs), false);
+            if (c) drawLabel(lab, c, lines);
+          });
+        }
+        Object.values(stations).sort((a, b) => a.priority - b.priority).forEach((s) => {
+          if (s.priority > view.minPri) return;
+          const x = P.x(s.lon), y = P.y(s.lat);
+          if (!inView(x, y)) return;
+          const lines = [{ text: s.name, size: 10 }];
+          const c = place.place(lines, [{ x: x + 5, y: y + 3.5, anchor: 'start' }, { x: x - 5, y: y + 3.5, anchor: 'end' }, { x, y: y - 6, anchor: 'middle' }, { x, y: y + 13, anchor: 'middle' }], false, true);
+          if (c) drawLabel(lab, c, [{ text: s.name, size: 10, cls: 'ln-stnlabel' }]);
+        });
+
+        made.items = items;
+        made.selLayer = el('g', {}, g);
+        const keep = made.selected && items.find((it) => it.e.id === made.selected);
+        if (keep) select(made, keep); else select(made, null);
+      },
+    });
+  })();
+</script>
+
+<script src="update.js?v=1"></script>
+
+<script>
+  (function () {
+    function go(delta) {
+      const ivs = window.lnIntervals();
+      if (!ivs.length) return;
+      const i = ivs.findIndex((r) => r.iv === window.lnIv());
+      const j = Math.min(ivs.length - 1, Math.max(0, i + delta));
+      dash.setParams({ iv: j === ivs.length - 1 ? null : ivs[j].iv });
+    }
+    document.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => go(Number(b.getAttribute('data-step')))));
+    document.querySelectorAll('[data-latest]').forEach((b) => b.addEventListener('click', () => dash.setParams({ iv: null })));
+    document.querySelectorAll('[data-refresh]').forEach((b) => b.addEventListener('click', () => {
+      b.disabled = true;
+      Promise.resolve(dash.checkNow()).then(() => { b.disabled = false; });
+    }));
+    document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => dash.setParams({ view: b.getAttribute('data-view') })));
+    document.querySelectorAll('input[data-draw="slider"]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const r = window.lnIntervals()[Number(inp.value)];
+        if (r) dash.setParams({ iv: Number(inp.value) === window.lnIntervals().length - 1 ? null : r.iv });
+      });
+    });
+    dash.onData(() => {
+      const p = dash.params() || {};
+      const view = ['corridor', 'sa', 'south', 'west', 'tas'].includes(p.view) ? p.view : 'corridor';
+      document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === view)));
+      const iv = window.lnIv();
+      const ivsNow = window.lnIntervals();
+      const following = !p.iv || !ivsNow.some((x) => x.iv === p.iv) || p.iv === ivsNow[ivsNow.length - 1].iv;
+      document.querySelectorAll('[data-latest]').forEach((b) => b.setAttribute('aria-pressed', String(following)));
+      const meta = window.lnMeta();
+      const ago = meta ? window.lnMinutesAgo(meta.latest) : null;
+      document.querySelectorAll('#stale-note').forEach((el) => { el.hidden = !(ago !== null && ago > 35); });
+      document.querySelectorAll('#load-note').forEach((el) => { el.hidden = dash.data('intervals').status !== 'error'; });
+      const s = dash.data('summary');
+      const r = s.status === 'ok' && s.data && s.data[0];
+      const n = r ? Number(r.nsouth) : null;
+      const variant = n === 0 ? 'none' : n === 1 ? 'one' : 'many';
+      document.querySelectorAll('#takeaway [data-variant]').forEach((el) => { el.hidden = el.getAttribute('data-variant') !== variant; });
+      const row = window.lnIntervals().find((x) => x.iv === iv);
+      document.querySelectorAll('#viol-note').forEach((el) => { el.hidden = !(row && row.violated); });
+    });
+  })();
+</script>
+
+</div>
+</body>
+</html>

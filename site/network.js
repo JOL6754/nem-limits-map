@@ -22,8 +22,10 @@ const isDark = () => !!(darkQuery && darkQuery.matches);
 const pal = () => (isDark() ? PALETTE.dark : PALETTE.light);
 const kvColor = (kv) => pal()[kv] || pal().other;
 const kvWeight = (kv) => WEIGHT[kv] || 1.3;
-const TILES = (style) => 'https://{s}.basemaps.cartocdn.com/' + style + '/{z}/{x}/{y}{r}.png';
-const BASEMAP_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+// OpenStreetMap's standard map needs no key; its tile policy allows light use like this with the credit shown.
+// The page greys it out (and darkens it in dark mode) so the coloured lines stand out.
+const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const BASEMAP_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const GA_CREDIT = 'Lines &copy; <a href="https://www.ga.gov.au/">Geoscience Australia</a> (CC BY 4.0)';
 
 function esc(s) {
@@ -165,11 +167,9 @@ function midpoint(parts) {
 let M = null; // { map, renderer, base, status, flows, subs, ... }
 
 function setTiles() {
-  if (M.tiles) M.map.removeLayer(M.tiles);
-  if (M.labels) M.map.removeLayer(M.labels);
-  const style = isDark() ? 'dark' : 'light';
-  M.tiles = L.tileLayer(TILES(style + '_nolabels'), { subdomains: 'abcd', maxZoom: 19, attribution: BASEMAP_CREDIT }).addTo(M.map);
-  M.labels = L.tileLayer(TILES(style + '_only_labels'), { subdomains: 'abcd', maxZoom: 19, pane: 'labels' }).addTo(M.map);
+  // one layer for light and dark: the stylesheet's filter on the tile pane does the rest
+  if (M.tiles) return;
+  M.tiles = L.tileLayer(TILES, { maxZoom: 19, attribution: BASEMAP_CREDIT }).addTo(M.map);
 }
 
 function openAt(eid, latlng) {
@@ -307,11 +307,9 @@ dash.draw('netmap', {
     const map = L.map(el, { preferCanvas: true, zoomSnap: 0.25, zoomDelta: 0.5, minZoom: 4, maxZoom: 13, worldCopyJump: false });
     map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
     map.attributionControl.addAttribution(GA_CREDIT);
-    map.createPane('labels').style.zIndex = 450;
-    map.getPane('labels').style.pointerEvents = 'none';
     map.createPane('flows').style.zIndex = 650;
     M = { map, renderer: L.canvas({ padding: 0.3, tolerance: 7 }), base: L.layerGroup().addTo(map), status: L.layerGroup().addTo(map),
-      flows: L.layerGroup().addTo(map), subs: L.layerGroup(), baseKey: null, area: null, tiles: null, labels: null };
+      flows: L.layerGroup().addTo(map), subs: L.layerGroup(), baseKey: null, area: null, tiles: null };
     setTiles();
     if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener('change', () => { setTiles(); M.baseKey = null; dash.draw('netmap'); });
     map.on('zoomend', () => { toggleSubs(); declutter(); });
